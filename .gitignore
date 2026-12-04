@@ -41,10 +41,12 @@ web/图片/
 
 # ---- 系统与编辑器 ----
 .vscode/
-.workbuddy/
 .codebuddy/
 .agents/
 .playwright-cli/
+# .workbuddy 是本目录的 AI 记忆，personal 目录不入库，但 memory/ 必须跟项目走
+.workbuddy/*
+!.workbuddy/memory/
 *.lnk
 desktop.ini
 Thumbs.db
