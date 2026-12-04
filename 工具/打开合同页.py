@@ -11,8 +11,8 @@ import os
 import subprocess
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))      # 工具/
-ROOT = os.path.dirname(HERE)                            # 项目根目录
+from paths import TOOLS_DIR as HERE                     # 工具/（路径统一由 paths.py 定义，不再各自算 __file__）
+from paths import ROOT                                  # 项目根目录
 
 # 被 python.exe 拉起时，直接把自己换成 pythonw 运行（不弹黑窗口）
 if sys.executable and os.path.basename(sys.executable).lower() == 'python.exe':

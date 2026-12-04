@@ -9,10 +9,10 @@
 import os
 import runpy
 import sys
-
-ROOT = os.path.dirname(os.path.abspath(__file__))
-TOOL = os.path.join(ROOT, "工具")
+from pathlib import Path
+TOOL = str(Path(__file__).resolve().parent / "工具")   # 本文件在项目根目录：先定位 工具/ 才能转交
 SCRIPT = os.path.join(TOOL, "回填合同期限.py")
+# paths.py 在 工具/ 里，此刻还 import 不到——这个根目录启动器必须自己定位一次，是全项目唯一的例外
 
 if not os.path.exists(SCRIPT):
     print("找不到 工具\\回填合同期限.py")

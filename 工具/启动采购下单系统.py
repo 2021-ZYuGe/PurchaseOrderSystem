@@ -13,8 +13,8 @@ import functools
 
 import sqlite_store
 
-HERE = os.path.dirname(os.path.abspath(__file__))      # 工具/
-ROOT = os.path.dirname(HERE)                            # 项目根目录
+from paths import TOOLS_DIR as HERE                     # 工具/（路径统一由 paths.py 定义，不再各自算 __file__）
+from paths import ROOT                                  # 项目根目录
 WEB = os.path.join(ROOT, 'web')
 
 

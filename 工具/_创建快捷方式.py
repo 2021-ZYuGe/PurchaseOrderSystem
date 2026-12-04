@@ -20,7 +20,7 @@ import sys
 import uuid
 from ctypes import HRESULT, POINTER, byref, c_int, c_ubyte, c_uint16, c_uint32, c_void_p, c_wchar_p
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from paths import ROOT                                   # 项目根目录（唯一路径定义见 工具/paths.py）
 TARGET = os.path.join(ROOT, '运行环境', 'pythonw.exe')
 SCRIPT = os.path.join(ROOT, '工具', '打开系统_静默.py')
 ICON = os.path.join(ROOT, '采购合同下单系统.ico')

@@ -15,7 +15,7 @@ if sys.stdout is None:
 if sys.stderr is None:
     sys.stderr = io.StringIO()
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from paths import TOOLS_DIR as HERE                     # 唯一路径定义见 工具/paths.py
 
 
 def msgbox(text, flag=0x40):

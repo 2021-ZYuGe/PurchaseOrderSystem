@@ -26,8 +26,8 @@ def _utf8_console():
     except Exception:
         pass
 
-HERE = os.path.dirname(os.path.abspath(__file__))      # 工具/
-ROOT = os.path.dirname(HERE)                            # 项目根目录
+from paths import TOOLS_DIR as HERE                     # 工具/（路径统一由 paths.py 定义，不再各自算 __file__）
+from paths import ROOT                                  # 项目根目录
 OUT_DIR = os.path.join(ROOT, 'web', '_生成合同')
 TPL_DIR = os.path.join(ROOT, '合同模板')
 

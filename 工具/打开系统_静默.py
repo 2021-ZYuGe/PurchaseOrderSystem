@@ -28,8 +28,8 @@ import webbrowser
 
 import sqlite_store
 
-HERE = os.path.dirname(os.path.abspath(__file__))      # 工具/
-ROOT = os.path.dirname(HERE)                            # 项目根目录
+from paths import TOOLS_DIR as HERE                     # 工具/（路径统一由 paths.py 定义，不再各自算 __file__）
+from paths import ROOT                                  # 项目根目录
 WEB = os.path.join(ROOT, 'web')
 # 只起服务、不弹网页（开机自启用）：命令行带 --no-browser 或设环境变量
 NO_BROWSER = ('--no-browser' in sys.argv) or (os.environ.get('CAIGOU_NO_BROWSER') == '1')
@@ -50,7 +50,7 @@ ALLOW_MULTI = os.environ.get('CAIGOU_ALLOW_MULTI') == '1'
 
 # 程序指纹：关键文件一变就变。用来识别"文件换了但旧进程还在跑"的僵尸实例，
 # 免得忘记改版本号时又连回旧代码。
-STAMP_FILES = ['工具/打开系统_静默.py', '工具/生成主合同.py', '工具/sqlite_store.py',
+STAMP_FILES = ['工具/打开系统_静默.py', '工具/生成主合同.py', '工具/sqlite_store.py', '工具/paths.py',
                'web/index.html', 'web/app.js', 'web/contract.html', 'web/party_a.js']
 
 

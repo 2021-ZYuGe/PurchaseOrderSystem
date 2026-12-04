@@ -26,8 +26,8 @@ import time
 import unicodedata
 import urllib.request
 
-HERE = os.path.dirname(os.path.abspath(__file__))          # 工具/
-ROOT = os.path.dirname(HERE)                                # 项目根
+from paths import TOOLS_DIR as HERE                     # 工具/（路径统一由 paths.py 定义）
+from paths import ROOT                                  # 项目根
 PORTS = range(8899, 8931)
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # 绕开公司代理
 CREATE_NO_WINDOW = 0x08000000
@@ -36,7 +36,7 @@ CREATE_NEW_PROCESS_GROUP = 0x00000200
 
 # 决定“合同长什么样”和“程序逻辑”的文件，任何一个不同，指纹就不同
 KEY_FILES = [
-    '工具/生成主合同.py',
+    '工具/生成主合同.py', '工具/paths.py',
     '工具/打开系统_静默.py',
     '工具/sqlite_store.py',
     'web/index.html',

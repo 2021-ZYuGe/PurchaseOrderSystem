@@ -8,7 +8,7 @@
 import os
 import sys
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+from paths import TOOLS_DIR as ROOT                 # 历史命名：这个 ROOT 其实是 工具/，值不变
 TARGET = os.path.join(ROOT, '打开系统_静默.py')
 
 if not os.path.isfile(TARGET):

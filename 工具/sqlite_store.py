@@ -15,11 +15,11 @@ from contextlib import closing, contextmanager, nullcontext
 from datetime import date
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
-DATA_DIR = ROOT / "data"
+from paths import ROOT as _ROOT, DATA_DIR as _DATA_DIR, WEB_DIR   # 唯一路径定义见 工具/paths.py
+ROOT = Path(_ROOT)                                # 项目根目录
+DATA_DIR = Path(_DATA_DIR)
 DB_PATH = DATA_DIR / "purchase.db"
-DATA_JS = ROOT / "web" / "data.js"
+DATA_JS = Path(WEB_DIR) / "data.js"
 BACKUP_DIR = DATA_DIR / "backups"
 SCHEMA_VERSION = "2"
 WRITE_LOCK = threading.RLock()

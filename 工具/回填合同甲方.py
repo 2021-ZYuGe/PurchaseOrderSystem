@@ -11,11 +11,11 @@
 import importlib.util
 import os
 import sys
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
+from pathlib import Path
+_HERE = str(Path(__file__).resolve().parent)     # 定位自身目录，只为能 import 同目录的模块
+if _HERE not in sys.path:                       # 被别的进程用 importlib 加载时用得上
+    sys.path.insert(0, _HERE)
+from paths import TOOLS_DIR as HERE, ROOT       # 唯一路径定义见 工具/paths.py
 
 import sqlite_store
 

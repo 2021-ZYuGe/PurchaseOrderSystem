@@ -11,8 +11,8 @@
 """
 import os
 import sys
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # 定位自身目录，只为能 import 同目录的模块
 import sqlite_store
 
 # 控制台直接写 Unicode；只有被管道/文件捕获时才转 GBK

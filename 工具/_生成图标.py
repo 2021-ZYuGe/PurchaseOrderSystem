@@ -8,7 +8,7 @@ import os
 import struct
 import zlib
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from paths import ROOT                                   # 项目根目录（唯一路径定义见 工具/paths.py）
 SRC_PNG = os.path.join(ROOT, '采购合同下单系统.png')
 OUT_ICO = os.path.join(ROOT, '采购合同下单系统.ico')
 OUT_FAVICON = os.path.join(ROOT, 'web', 'favicon.ico')
