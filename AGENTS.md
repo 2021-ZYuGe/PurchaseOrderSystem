@@ -25,7 +25,7 @@
 | 文件 | 内容 |
 |---|---|
 | `openspec/changes/refactor-frontend-backend/` | **当前活跃变更。** 阶段 1：功能清单 → 路径收敛 → 搬迁 core + 快照测试 |
-| `openspec/changes/add-maintainer-docs/` | 已完成（14/14，2026-12-04，待归档）。design D1–D12 是后续决策依据 |
+| `openspec/changes/archive/2026-12-04-add-maintainer-docs/` | 已归档（14/14）。design D1–D12 是后续决策依据 |
 | `docs/系统全景.md` | **先读这份。** 系统是干嘛的、数据怎么走、五个核心概念、功能与存在理由、五个最危险的地方 |
 | `docs/已知缺陷.md` / `已知限制.md` / `待建能力.md` | 该修的、确认不做的、将来要做的，三本分开，别混 |
 | `.workbuddy/memory/MEMORY.md` | **项目长期记忆**，最详细：数据架构、解析规则的所有边界情况、已修的坑、重构决策 |
@@ -49,15 +49,14 @@
 
 ## 当前状态（2026-12-04 收工）
 
-阶段 0（git、目录骨架）与「先文档」阶段已完成。`openspec/changes/add-maintainer-docs/` **14/14 完成（2026-12-04）**，等归档；当前活跃变更为 `refactor-frontend-backend/`。
+阶段 0（git、目录骨架）与「先文档」阶段已完成。`add-maintainer-docs` **已归档**（`openspec/changes/archive/2026-12-04-add-maintainer-docs/`，14/14）；当前活跃变更为 `refactor-frontend-backend/`。
 
 已完成：`docs/系统全景.md`（3 问复述通过）+ 三本分账 + `docs/改哪里会坏哪里.md`（模块地图 / 四条配方 / 八处危险区，核对于 2026-12-04；2.4 通过——维护者用自己的话复述导出、接口、到期三题）。
 
 ## 接着干从这里开始
 
-1. 归档 `add-maintainer-docs`：`openspec archive add-maintainer-docs`（会更新 `openspec/specs/`；归档前 review 一遍）
-2. 进入 `refactor-frontend-backend` 阶段 1：先 2.1《功能清单》（`docs/功能清单.md`，唯一功能基线）→ 2.2 逐条确认 → 2.3 路径收敛
-3. 准入条件：2.1 未确认不得开始前端重做；2.3 未收敛不得搬目录；2.10 快照测试未完成不得改解析相关代码
+1. 进入 `refactor-frontend-backend` 阶段 1：2.1《功能清单》（`docs/功能清单.md`，唯一功能基线）→ 2.2 逐条确认 → 2.3 路径收敛
+2. 准入条件：2.1 未确认不得开始前端重做；2.3 未收敛不得搬目录；2.10 快照测试未完成不得改解析相关代码
 
 **现在不能做**：在 2.1《功能清单》确认前动前端；在 2.3 路径收敛前搬目录；跳过 2.10 快照测试改解析相关代码；顺手修 `docs/已知缺陷.md` 里的条目（重构期只登记）。
 
