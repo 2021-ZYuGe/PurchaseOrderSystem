@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="page-head" data-pptx-bounds="72 58 1136 116">
+    <text x="72" y="78" font-size="18" fill="#6B7684" letter-spacing="1">开始使用</text>
+    <text x="72" y="126" font-size="42" font-weight="bold" fill="#1F2329">先认识桌面上的两个图标</text>
+    <text x="72" y="162" font-size="24" fill="#6B7684">一个用来打开，一个用来关闭；都双击就行</text>
+  </g>
+
+  <g id="act-open" data-pptx-bounds="72 190 568 130">
+    <use data-icon="tabler-outline/power" x="72" y="196" width="36" height="36" fill="#1A5FB4" stroke-width="2"/>
+    <text x="122" y="224" font-size="24" font-weight="bold" fill="#1F2329">打开</text>
+    <text x="72" y="276" font-size="24" fill="#1F2329">双击桌面上的系统图标<tspan x="72" dy="34" fill="#6B7684">浏览器自动弹出，约 5 秒</tspan></text>
+  </g>
+
+  <g id="act-close" data-pptx-bounds="72 340 568 130">
+    <use data-icon="tabler-outline/power" x="72" y="346" width="36" height="36" fill="#6B7684" stroke-width="2"/>
+    <text x="122" y="374" font-size="24" font-weight="bold" fill="#1F2329">关闭</text>
+    <text x="72" y="426" font-size="24" fill="#1F2329">双击文件夹里的「关闭系统.bat」<tspan x="72" dy="34" fill="#6B7684">用完关掉，不影响已经保存的数据</tspan></text>
+  </g>
+
+  <g id="mock-browser" data-pptx-bounds="680 184 528 290">
+    <rect x="680" y="190" width="528" height="284" rx="6" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+    <rect x="681" y="191" width="526" height="38" fill="#F4F6F8"/>
+    <circle cx="700" cy="210" r="4" fill="#D6DCE5"/>
+    <circle cx="714" cy="210" r="4" fill="#D6DCE5"/>
+    <circle cx="728" cy="210" r="4" fill="#D6DCE5"/>
+    <rect x="748" y="198" width="300" height="26" rx="13" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="764" y="217" font-size="18" fill="#6B7684">127.0.0.1:8899</text>
+    <rect x="681" y="229" width="526" height="52" fill="#1A5FB4"/>
+    <text x="704" y="263" font-size="18" font-weight="bold" fill="#FFFFFF">采购下单系统</text>
+    <text x="1184" y="263" font-size="18" fill="#FFFFFF" text-anchor="end">● 新版 20261110</text>
+    <rect x="704" y="300" width="480" height="44" rx="4" fill="#F4F6F8"/>
+    <rect x="704" y="356" width="480" height="44" rx="4" fill="#F4F6F8"/>
+    <rect x="704" y="412" width="480" height="44" rx="4" fill="#F4F6F8"/>
+  </g>
+
+  <g id="mock-caption" data-pptx-bounds="680 486 528 36">
+    <text x="680" y="512" font-size="18" fill="#6B7684">认版本：右上角出现这一行，才是最新那份系统</text>
+  </g>
+
+  <g id="tip-wrong" data-pptx-bounds="72 546 1136 78">
+    <rect x="72" y="546" width="1136" height="78" rx="4" fill="#F4F6F8"/>
+    <rect x="72" y="546" width="3" height="78" fill="#D84315"/>
+    <use data-icon="tabler-outline/alert-triangle" x="96" y="570" width="30" height="30" fill="#D84315" stroke-width="2"/>
+    <text x="140" y="578" font-size="24" font-weight="bold" fill="#1F2329">别直接双击网页文件</text>
+    <text x="140" y="612" font-size="24" fill="#6B7684">那样只会打开一个「预览」，页面会提示不能生成合同</text>
+  </g>
+
+  <g id="footer" data-pptx-bounds="72 660 1136 52">
+    <line x1="72" y1="668" x2="1208" y2="668" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="696" font-size="18" fill="#6B7684">采购下单系统 · 使用教程</text>
+    <text x="1208" y="696" font-size="18" fill="#6B7684" text-anchor="end">03</text>
+  </g>
+</svg>

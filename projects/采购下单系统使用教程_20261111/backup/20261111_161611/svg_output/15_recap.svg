@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="ending">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="page-head" data-pptx-bounds="72 58 1136 116">
+    <text x="72" y="78" font-size="18" fill="#6B7684" letter-spacing="1">最后</text>
+    <text x="72" y="126" font-size="42" font-weight="bold" fill="#1F2329">记住这三句就够</text>
+    <text x="72" y="164" font-size="24" fill="#6B7684">细节忘了没关系，这三句别忘了</text>
+  </g>
+
+  <g id="takeaway" data-pptx-bounds="72 200 1136 240">
+    <text x="72" y="246" font-size="18" fill="#6B7684">01</text>
+    <text x="128" y="246" font-size="32" fill="#1F2329">选供应商 → 选产品 → 选付款方式，只有三步</text>
+    <line x1="128" y1="278" x2="1208" y2="278" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="326" font-size="18" fill="#6B7684">02</text>
+    <text x="128" y="326" font-size="32" fill="#1F2329">金额和合同系统写，你只负责核对</text>
+    <line x1="128" y1="358" x2="1208" y2="358" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="406" font-size="18" fill="#6B7684">03</text>
+    <text x="128" y="406" font-size="32" fill="#1F2329">看到红字提示，先点「立即更新」</text>
+  </g>
+
+  <g id="flow-step-1" data-pptx-bounds="72 470 216 56">
+    <g id="flow-1" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="72 470 216 56" fill="#1A5FB4" stroke="none">
+      <path d="M 72 470 L 260 470 L 288 498 L 260 526 L 72 526 L 100 498 Z"/>
+    </g>
+    <text x="180" y="506" font-size="24" font-weight="bold" fill="#FFFFFF" text-anchor="middle">打开系统</text>
+  </g>
+
+  <g id="flow-step-2" data-pptx-bounds="302 470 216 56">
+    <g id="flow-2" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="302 470 216 56" fill="#1A5FB4" stroke="none">
+      <path d="M 302 470 L 490 470 L 518 498 L 490 526 L 302 526 L 330 498 Z"/>
+    </g>
+    <text x="410" y="506" font-size="24" font-weight="bold" fill="#FFFFFF" text-anchor="middle">选供应商</text>
+  </g>
+
+  <g id="flow-step-3" data-pptx-bounds="532 470 216 56">
+    <g id="flow-3" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="532 470 216 56" fill="#1A5FB4" stroke="none">
+      <path d="M 532 470 L 720 470 L 748 498 L 720 526 L 532 526 L 560 498 Z"/>
+    </g>
+    <text x="640" y="506" font-size="24" font-weight="bold" fill="#FFFFFF" text-anchor="middle">选产品</text>
+  </g>
+
+  <g id="flow-step-4" data-pptx-bounds="762 470 216 56">
+    <g id="flow-4" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="762 470 216 56" fill="#1A5FB4" stroke="none">
+      <path d="M 762 470 L 950 470 L 978 498 L 950 526 L 762 526 L 790 498 Z"/>
+    </g>
+    <text x="870" y="506" font-size="24" font-weight="bold" fill="#FFFFFF" text-anchor="middle">选付款方式</text>
+  </g>
+
+  <g id="flow-step-5" data-pptx-bounds="992 470 216 56">
+    <g id="flow-5" data-pptx-authoring="preset" data-pptx-object="shape" data-pptx-prst="chevron" data-pptx-frame="992 470 216 56" fill="#1A5FB4" stroke="none">
+      <path d="M 992 470 L 1180 470 L 1208 498 L 1180 526 L 992 526 L 1020 498 Z"/>
+    </g>
+    <text x="1100" y="506" font-size="24" font-weight="bold" fill="#FFFFFF" text-anchor="middle">导出 Word</text>
+  </g>
+
+  <g id="note-print" data-pptx-bounds="72 560 1136 60">
+    <line x1="72" y1="560" x2="1208" y2="560" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="600" font-size="18" fill="#6B7684">这一页可以打印出来，贴在工位或显示器边上</text>
+  </g>
+
+  <g id="footer" data-pptx-bounds="72 660 1136 52">
+    <line x1="72" y1="668" x2="1208" y2="668" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="696" font-size="18" fill="#6B7684">采购下单系统 · 使用教程</text>
+    <text x="1208" y="696" font-size="18" fill="#6B7684" text-anchor="end">15</text>
+  </g>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="page-head" data-pptx-bounds="72 58 1136 116">
+    <text x="72" y="78" font-size="18" fill="#1A5FB4" letter-spacing="1">第 1 步 · 共三步</text>
+    <text x="72" y="126" font-size="42" font-weight="bold" fill="#1F2329">打两个字，选中它</text>
+    <text x="72" y="164" font-size="24" fill="#6B7684">输入框只负责筛选，点下拉里那一条才算真的选上</text>
+  </g>
+
+  <g id="search-mock" data-pptx-bounds="72 210 548 312">
+    <text x="72" y="230" font-size="18" fill="#6B7684">输入供应商名称（支持模糊搜索）</text>
+    <rect x="72" y="242" width="548" height="52" rx="4" fill="#FFFFFF" stroke="#1A5FB4" stroke-width="2"/>
+    <text x="96" y="276" font-size="24" fill="#1F2329">深圳骐思</text>
+    <rect x="201" y="270" width="2" height="22" fill="#1A5FB4"/>
+    <rect x="72" y="300" width="548" height="216" rx="4" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+
+    <rect x="72" y="300" width="548" height="72" fill="#F4F6F8"/>
+    <text x="96" y="334" font-size="24" font-weight="bold" fill="#1F2329">深圳骐思创新电子科技有限公司</text>
+    <text x="96" y="360" font-size="18" fill="#6B7684">产品 42 个 · 电话 13800138000</text>
+    <line x1="72" y1="372" x2="620" y2="372" stroke="#E2E7EE" stroke-width="1"/>
+
+    <text x="96" y="406" font-size="24" fill="#1F2329">深圳骐思印刷有限公司</text>
+    <text x="96" y="432" font-size="18" fill="#6B7684">产品 8 个 · 无历史签约记录</text>
+    <line x1="72" y1="444" x2="620" y2="444" stroke="#E2E7EE" stroke-width="1"/>
+
+    <text x="96" y="478" font-size="24" fill="#1F2329">深圳市骐思达包装制品厂</text>
+    <text x="96" y="504" font-size="18" fill="#6B7684">产品 15 个 · 电话 13900139000</text>
+  </g>
+
+  <g id="picked-card" data-pptx-bounds="660 226 548 150">
+    <rect x="660" y="230" width="548" height="142" rx="4" fill="#1A5FB4" fill-opacity="0.06"/>
+    <text x="684" y="260" font-size="18" fill="#6B7684">已选供应商</text>
+    <text x="684" y="298" font-size="24" font-weight="bold" fill="#1F2329">深圳骐思创新电子科技有限公司</text>
+    <text x="684" y="340" font-size="18" fill="#1A5FB4">产品 42 个</text>
+    <text x="1184" y="340" font-size="18" fill="#6B7684" text-anchor="end">电话 13800138000</text>
+  </g>
+
+  <g id="why-note" data-pptx-bounds="660 416 548 110" font-size="24">
+    <text x="660" y="442" font-weight="bold" fill="#1F2329">选错了会怎样</text>
+    <text x="660" y="480" fill="#6B7684">后面的产品、历史价、合同日期<tspan x="660" dy="34">全都跟着这家供应商走</tspan></text>
+  </g>
+
+  <g id="footer" data-pptx-bounds="72 660 1136 52">
+    <line x1="72" y1="668" x2="1208" y2="668" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="696" font-size="18" fill="#6B7684">采购下单系统 · 使用教程</text>
+    <text x="1208" y="696" font-size="18" fill="#6B7684" text-anchor="end">04</text>
+  </g>
+</svg>

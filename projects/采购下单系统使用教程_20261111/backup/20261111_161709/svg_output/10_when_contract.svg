@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="page-head" data-pptx-bounds="72 58 1136 116">
+    <text x="72" y="78" font-size="18" fill="#6B7684" letter-spacing="1">另一条线：主合同</text>
+    <text x="72" y="126" font-size="42" font-weight="bold" fill="#1F2329">只有两种情况要签新合同</text>
+    <text x="72" y="164" font-size="24" fill="#6B7684">其余时间，日常下单不用进这个页面</text>
+  </g>
+
+  <g id="item-first" data-pptx-bounds="72 206 568 124">
+    <text x="72" y="236" font-size="18" fill="#6B7684">01</text>
+    <text x="72" y="286" font-size="32" fill="#1F2329">这家第一次合作</text>
+    <text x="72" y="318" font-size="18" fill="#6B7684">档案里搜不到，也没签过任何合同</text>
+  </g>
+
+  <g id="item-renew" data-pptx-bounds="72 356 568 124">
+    <text x="72" y="386" font-size="18" fill="#6B7684">02</text>
+    <text x="72" y="436" font-size="32" fill="#1F2329">上一份合同到期了</text>
+    <text x="72" y="468" font-size="18" fill="#6B7684">期限到了，续签一份新的</text>
+  </g>
+
+  <g id="entry-button" data-pptx-bounds="700 196 508 116">
+    <text x="700" y="226" font-size="18" fill="#6B7684">入口在下单页右上角</text>
+    <rect x="700" y="240" width="440" height="56" rx="4" fill="#FFFFFF" stroke="#1A5FB4" stroke-width="2"/>
+    <text x="722" y="276" font-size="24" font-weight="bold" fill="#1A5FB4">＋ 主合同（新签 / 续签）</text>
+  </g>
+
+  <g id="other-cases" data-pptx-bounds="700 336 508 210">
+    <rect x="700" y="336" width="508" height="206" fill="#F4F6F8"/>
+    <text x="724" y="376" font-size="18" fill="#6B7684">其余情况</text>
+    <text x="724" y="414" font-size="24" font-weight="bold" fill="#1F2329">不用进这个页面</text>
+    <text x="724" y="456" font-size="24" fill="#6B7684">已有主合同的供应商，直接下单<tspan x="724" dy="36">月结供应商，也不需要签</tspan></text>
+  </g>
+
+  <g id="note-back" data-pptx-bounds="72 570 1136 60">
+    <line x1="72" y1="570" x2="1208" y2="570" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="610" font-size="24" fill="#1F2329">拿不准就回第 1 步看提示卡：绿色，说明已经能直接下单</text>
+  </g>
+
+  <g id="footer" data-pptx-bounds="72 660 1136 52">
+    <line x1="72" y1="668" x2="1208" y2="668" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="696" font-size="18" fill="#6B7684">采购下单系统 · 使用教程</text>
+    <text x="1208" y="696" font-size="18" fill="#6B7684" text-anchor="end">10</text>
+  </g>
+</svg>

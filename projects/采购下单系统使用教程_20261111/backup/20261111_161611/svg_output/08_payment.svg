@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="page-head" data-pptx-bounds="72 58 1136 116">
+    <text x="72" y="78" font-size="18" fill="#1A5FB4" letter-spacing="1">第 3 步 · 共三步</text>
+    <text x="72" y="126" font-size="42" font-weight="bold" fill="#1F2329">7 万以下只能全款</text>
+    <text x="72" y="164" font-size="24" fill="#6B7684">这条线就写在页面上，而且你能自己改</text>
+  </g>
+
+  <g id="threshold-hero" data-pptx-bounds="550 186 300 104" text-anchor="middle">
+    <text x="700" y="206" font-size="18" fill="#6B7684">预付款起订金额</text>
+    <text x="700" y="264" font-size="72" font-weight="bold" fill="#1A5FB4">70,000</text>
+  </g>
+
+  <g id="threshold-band" data-pptx-bounds="140 296 1000 88">
+    <rect x="140" y="300" width="560" height="80" fill="#F4F6F8"/>
+    <rect x="700" y="300" width="440" height="80" fill="#1A5FB4" fill-opacity="0.08"/>
+    <line x1="700" y1="288" x2="700" y2="392" stroke="#1A5FB4" stroke-width="2"/>
+    <rect x="140" y="300" width="560" height="80" fill="none" stroke="#E2E7EE" stroke-width="1"/>
+    <rect x="700" y="300" width="440" height="80" fill="none" stroke="#E2E7EE" stroke-width="1"/>
+  </g>
+
+  <g id="zone-low" data-pptx-bounds="140 400 540 76">
+    <text x="140" y="430" font-size="32" fill="#1F2329">只能全额付款</text>
+    <text x="140" y="466" font-size="18" fill="#6B7684">30% / 50% 两个选项是灰的，点不动</text>
+  </g>
+
+  <g id="zone-high" data-pptx-bounds="700 400 440 76">
+    <text x="700" y="430" font-size="32" fill="#1F2329">可选预付方式</text>
+    <text x="700" y="466" font-size="18" fill="#6B7684">30% 或 50%，页面直接算出金额</text>
+  </g>
+
+  <g id="note-change" data-pptx-bounds="140 560 1000 50">
+    <line x1="140" y1="560" x2="1140" y2="560" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="140" y="600" font-size="24" fill="#1F2329">这条线可以改：第 3 步顶部那个数字，改完本机会记住</text>
+  </g>
+
+  <g id="footer" data-pptx-bounds="72 660 1136 52">
+    <line x1="72" y1="668" x2="1208" y2="668" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="696" font-size="18" fill="#6B7684">采购下单系统 · 使用教程</text>
+    <text x="1208" y="696" font-size="18" fill="#6B7684" text-anchor="end">08</text>
+  </g>
+</svg>

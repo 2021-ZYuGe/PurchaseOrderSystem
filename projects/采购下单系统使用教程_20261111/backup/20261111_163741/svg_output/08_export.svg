@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="page-head" data-pptx-bounds="72 80 1136 86">
+    <text x="72" y="126" font-size="42" font-weight="bold" fill="#1F2329">两个导出按钮，别点错</text>
+  </g>
+
+  <g id="total-bar" data-pptx-bounds="72 186 1136 96">
+    <rect x="72" y="190" width="1136" height="80" rx="4" fill="#FFF7ED" stroke="#FFD8A8" stroke-width="1"/>
+    <text x="96" y="222" font-size="18" fill="#8A5A00">本次订购总金额（含税）</text>
+    <text x="96" y="262" font-size="42" font-weight="bold" fill="#D84315">¥ 12,800.00</text>
+    <text x="1184" y="222" font-size="18" fill="#8A5A00" text-anchor="end">付款方案：预付款 ¥3,840.00（30%）</text>
+    <text x="1184" y="250" font-size="18" fill="#8A5A00" text-anchor="end">尾款 ¥8,960.00（70%）</text>
+  </g>
+
+  <g id="card-list" data-pptx-bounds="72 302 564 172">
+    <rect x="72" y="306" width="564" height="164" rx="4" fill="#1A5FB4" fill-opacity="0.06"/>
+    <rect x="96" y="326" width="440" height="56" rx="4" fill="#1A5FB4"/>
+    <text x="118" y="362" font-size="24" font-weight="bold" fill="#FFFFFF">导出订购清单（日常下单）</text>
+    <text x="96" y="422" font-size="24" fill="#1F2329">日常开单就用它</text>
+  </g>
+
+  <g id="card-main" data-pptx-bounds="644 302 564 172">
+    <rect x="644" y="306" width="564" height="164" rx="4" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+    <rect x="668" y="326" width="440" height="56" rx="4" fill="#FFFFFF" stroke="#1A5FB4" stroke-width="2"/>
+    <text x="690" y="362" font-size="24" font-weight="bold" fill="#1A5FB4">导出主体合同（需签时用）</text>
+    <text x="668" y="422" font-size="24" fill="#6B7684">首次合作、合同到期才用</text>
+  </g>
+
+  <g id="note-file" data-pptx-bounds="72 492 1136 60">
+    <use data-icon="tabler-outline/download" x="72" y="506" width="28" height="28" fill="#6B7684" stroke-width="2"/>
+    <text x="116" y="530" font-size="24" fill="#6B7684">文件在浏览器下载文件夹里</text>
+  </g>
+
+  <g id="footer" data-pptx-bounds="72 660 1136 52">
+    <line x1="72" y1="668" x2="1208" y2="668" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="696" font-size="18" fill="#6B7684">采购下单系统 · 使用教程</text>
+    <text x="1208" y="696" font-size="18" fill="#6B7684" text-anchor="end">08</text>
+  </g>
+</svg>

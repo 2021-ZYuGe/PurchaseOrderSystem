@@ -1,0 +1,28 @@
+{
+  "schema": "ppt-master.source_to_md.profile.v1",
+  "converter": "doc_to_md.py",
+  "conversion_type": "html",
+  "source": {
+    "path": "C:/Users/PC/Desktop/Purchase Order System/web/contract.html",
+    "name": "contract.html",
+    "suffix": ".html",
+    "kind": "file",
+    "exists": true,
+    "size_bytes": 29280
+  },
+  "outputs": {
+    "markdown": "contract.md",
+    "asset_dir": "",
+    "image_manifest": "",
+    "image_count": 0
+  },
+  "markdown": {
+    "line_count": 127,
+    "char_count": 997,
+    "heading_count": 7,
+    "table_count": 0,
+    "image_ref_count": 0,
+    "link_count": 1
+  },
+  "warnings": []
+}

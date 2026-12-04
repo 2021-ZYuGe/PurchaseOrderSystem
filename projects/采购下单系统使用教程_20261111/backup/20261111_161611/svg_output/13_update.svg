@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="page-head" data-pptx-bounds="72 58 1136 116">
+    <text x="72" y="78" font-size="18" fill="#6B7684" letter-spacing="1">保持最新</text>
+    <text x="72" y="126" font-size="42" font-weight="bold" fill="#1F2329">系统会自己发现新合同</text>
+    <text x="72" y="164" font-size="24" fill="#6B7684">你要做的只有一件事：看到红字，点一下</text>
+  </g>
+
+  <g id="col-detect" data-pptx-bounds="72 200 348 280">
+    <text x="72" y="232" font-size="18" fill="#6B7684">01</text>
+    <text x="72" y="274" font-size="24" font-weight="bold" fill="#1F2329">它自己会去比对</text>
+    <rect x="72" y="300" width="348" height="100" rx="4" fill="#F4F6F8"/>
+    <use data-icon="tabler-outline/alert-triangle" x="92" y="322" width="22" height="22" fill="#D84315" stroke-width="2"/>
+    <text x="124" y="340" font-size="18" fill="#D84315">发现 3 份新合同</text>
+    <text x="92" y="368" font-size="18" fill="#6B7684">（最新 2026-11-09）</text>
+    <text x="72" y="436" font-size="18" fill="#6B7684">每次打开页面都会自动看一眼<tspan x="72" dy="26">供应商卡片下面那行小字</tspan></text>
+  </g>
+
+  <g id="col-click" data-pptx-bounds="466 200 348 280">
+    <text x="466" y="232" font-size="18" fill="#6B7684">02</text>
+    <text x="466" y="274" font-size="24" font-weight="bold" fill="#1F2329">点一下这个按钮</text>
+    <rect x="466" y="300" width="348" height="100" rx="4" fill="#F4F6F8"/>
+    <rect x="550" y="324" width="180" height="52" rx="4" fill="#1A5FB4"/>
+    <text x="640" y="358" font-size="24" font-weight="bold" fill="#FFFFFF" text-anchor="middle">立即更新</text>
+    <text x="466" y="436" font-size="18" fill="#6B7684">不用选文件、不用填表<tspan x="466" dy="26">等十几秒就好</tspan></text>
+  </g>
+
+  <g id="col-refresh" data-pptx-bounds="860 200 348 280">
+    <text x="860" y="232" font-size="18" fill="#6B7684">03</text>
+    <text x="860" y="274" font-size="24" font-weight="bold" fill="#1F2329">页面自己刷新</text>
+    <rect x="860" y="300" width="348" height="100" rx="4" fill="#F4F6F8"/>
+    <use data-icon="tabler-outline/check" x="1014" y="318" width="40" height="40" fill="#1E8E3E" stroke-width="2"/>
+    <text x="1034" y="386" font-size="18" fill="#6B7684" text-anchor="middle">已更新到最新</text>
+    <text x="860" y="436" font-size="18" fill="#6B7684">刚才选的供应商还在<tspan x="860" dy="26">不用从头再选一遍</tspan></text>
+  </g>
+
+  <g id="note-nothing" data-pptx-bounds="72 530 1136 60">
+    <line x1="72" y1="530" x2="1208" y2="530" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="572" font-size="24" fill="#1F2329">没有红字，就说明已经是最新的，不用管它</text>
+  </g>
+
+  <g id="footer" data-pptx-bounds="72 660 1136 52">
+    <line x1="72" y1="668" x2="1208" y2="668" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="696" font-size="18" fill="#6B7684">采购下单系统 · 使用教程</text>
+    <text x="1208" y="696" font-size="18" fill="#6B7684" text-anchor="end">13</text>
+  </g>
+</svg>

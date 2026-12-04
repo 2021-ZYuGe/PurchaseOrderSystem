@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6B7684"/>
+    </marker>
+  </defs>
+
+  <g id="page-head" data-pptx-bounds="72 58 1136 122">
+    <text x="72" y="78" font-size="18" fill="#6B7684" letter-spacing="1">在开始之前</text>
+    <text x="72" y="126" font-size="42" font-weight="bold" fill="#1F2329">它只替你做了三件事</text>
+    <text x="72" y="164" font-size="24" fill="#6B7684">最耗时的三步被系统接过去了，其余判断仍然由你做</text>
+  </g>
+
+  <g id="row-price" data-pptx-bounds="72 188 1136 132">
+    <text x="72" y="226" font-size="18" fill="#6B7684" letter-spacing="1">01</text>
+    <text x="72" y="264" font-size="24" font-weight="bold" fill="#1F2329">找价格</text>
+    <text x="268" y="226" font-size="24" fill="#6B7684">翻旧合同、翻 Excel<tspan x="268" dy="34">一页页对比</tspan></text>
+    <line x1="654" y1="238" x2="706" y2="238" stroke="#6B7684" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <text x="740" y="226" font-size="24" fill="#1F2329">输入产品名，<tspan fill="#1A5FB4" font-weight="bold">历史价直接列出来</tspan><tspan x="740" dy="34">不用再翻任何文件</tspan></text>
+    <line x1="72" y1="318" x2="1208" y2="318" stroke="#E2E7EE" stroke-width="1"/>
+  </g>
+
+  <g id="row-money" data-pptx-bounds="72 328 1136 132">
+    <text x="72" y="366" font-size="18" fill="#6B7684" letter-spacing="1">02</text>
+    <text x="72" y="404" font-size="24" font-weight="bold" fill="#1F2329">算钱</text>
+    <text x="268" y="366" font-size="24" fill="#6B7684">计算器加手抄<tspan x="268" dy="34">错一个数全表重来</tspan></text>
+    <line x1="654" y1="378" x2="706" y2="378" stroke="#6B7684" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <text x="740" y="366" font-size="24" fill="#1F2329">填数量和单价，<tspan fill="#1A5FB4" font-weight="bold">总价自己跳出来</tspan><tspan x="740" dy="34">改完数字立刻重算</tspan></text>
+    <line x1="72" y1="458" x2="1208" y2="458" stroke="#E2E7EE" stroke-width="1"/>
+  </g>
+
+  <g id="row-contract" data-pptx-bounds="72 468 1136 132">
+    <text x="72" y="506" font-size="18" fill="#6B7684" letter-spacing="1">03</text>
+    <text x="72" y="544" font-size="24" font-weight="bold" fill="#1F2329">写合同</text>
+    <text x="268" y="500" font-size="24" fill="#6B7684">复制旧 Word 改半天<tspan x="268" dy="34">还容易漏改</tspan></text>
+    <line x1="654" y1="528" x2="706" y2="528" stroke="#6B7684" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <text x="740" y="500" font-size="24" fill="#1F2329">选供应商，点导出<tspan x="740" dy="34" fill="#1A5FB4" font-weight="bold">名字、日期、图片全填好</tspan><tspan x="740" dy="34" fill="#1F2329">你只负责核对</tspan></text>
+  </g>
+
+  <g id="footer" data-pptx-bounds="72 660 1136 52">
+    <line x1="72" y1="668" x2="1208" y2="668" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="696" font-size="18" fill="#6B7684">采购下单系统 · 使用教程</text>
+    <text x="1208" y="696" font-size="18" fill="#6B7684" text-anchor="end">02</text>
+  </g>
+</svg>

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="page-head" data-pptx-bounds="72 80 1136 86">
+    <text x="72" y="126" font-size="42" font-weight="bold" fill="#1F2329">一整页只有三块</text>
+  </g>
+
+  <g id="note-step1" data-pptx-bounds="72 262 486 64">
+    <text x="72" y="286" font-size="18" fill="#6B7684">01</text>
+    <text x="104" y="290" font-size="24" font-weight="bold" fill="#1F2329">第 1 步 · 选供应商</text>
+    <text x="104" y="318" font-size="18" fill="#6B7684">一个输入框，选中后出现提示卡</text>
+    <line x1="504" y1="296" x2="552" y2="296" stroke="#E2E7EE" stroke-width="1"/>
+  </g>
+
+  <g id="note-step2" data-pptx-bounds="72 372 486 64">
+    <text x="72" y="396" font-size="18" fill="#6B7684">02</text>
+    <text x="104" y="400" font-size="24" font-weight="bold" fill="#1F2329">第 2 步 · 选产品</text>
+    <text x="104" y="428" font-size="18" fill="#6B7684">选中供应商之后才出现</text>
+    <line x1="504" y1="406" x2="552" y2="406" stroke="#E2E7EE" stroke-width="1"/>
+  </g>
+
+  <g id="note-step3" data-pptx-bounds="72 478 486 64">
+    <text x="72" y="502" font-size="18" fill="#6B7684">03</text>
+    <text x="104" y="506" font-size="24" font-weight="bold" fill="#1F2329">第 3 步 · 付款方式</text>
+    <text x="104" y="534" font-size="18" fill="#6B7684">有产品之后才出现</text>
+    <line x1="504" y1="512" x2="552" y2="512" stroke="#E2E7EE" stroke-width="1"/>
+  </g>
+
+  <g id="note-total" data-pptx-bounds="72 550 486 66">
+    <text x="72" y="574" font-size="18" fill="#6B7684">04</text>
+    <text x="104" y="578" font-size="24" font-weight="bold" fill="#1F2329">底部总额条</text>
+    <text x="104" y="606" font-size="18" fill="#6B7684">清空、导出主体合同、导出清单</text>
+    <line x1="504" y1="584" x2="552" y2="584" stroke="#E2E7EE" stroke-width="1"/>
+  </g>
+
+  <g id="mock-page" data-pptx-bounds="560 176 648 424">
+    <rect x="560" y="180" width="648" height="40" fill="#1A5FB4"/>
+    <text x="580" y="206" font-size="18" font-weight="bold" fill="#FFFFFF">采购下单系统</text>
+    <text x="1188" y="206" font-size="18" fill="#FFFFFF" text-anchor="end">＋ 主合同</text>
+
+    <rect x="560" y="232" width="648" height="96" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+    <circle cx="588" cy="256" r="12" fill="#1A5FB4"/>
+    <text x="588" y="262" font-size="18" fill="#FFFFFF" text-anchor="middle">1</text>
+    <text x="612" y="262" font-size="18" font-weight="bold" fill="#1F2329">选择供应商</text>
+    <rect x="584" y="278" width="420" height="32" rx="4" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="598" y="300" font-size="18" fill="#6B7684">输入供应商名称</text>
+
+    <rect x="560" y="340" width="648" height="106" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+    <circle cx="588" cy="364" r="12" fill="#1A5FB4"/>
+    <text x="588" y="370" font-size="18" fill="#FFFFFF" text-anchor="middle">2</text>
+    <text x="612" y="370" font-size="18" font-weight="bold" fill="#1F2329">选择产品</text>
+    <rect x="584" y="386" width="420" height="32" rx="4" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="598" y="408" font-size="18" fill="#6B7684">输入产品名称搜索</text>
+
+    <rect x="560" y="458" width="648" height="76" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+    <circle cx="588" cy="482" r="12" fill="#1A5FB4"/>
+    <text x="588" y="488" font-size="18" fill="#FFFFFF" text-anchor="middle">3</text>
+    <text x="612" y="488" font-size="18" font-weight="bold" fill="#1F2329">付款方式</text>
+    <rect x="584" y="506" width="116" height="26" rx="4" fill="#F4F6F8" stroke="#E2E7EE" stroke-width="1"/>
+    <rect x="712" y="506" width="116" height="26" rx="4" fill="#F4F6F8" stroke="#E2E7EE" stroke-width="1"/>
+    <rect x="840" y="506" width="116" height="26" rx="4" fill="#F4F6F8" stroke="#E2E7EE" stroke-width="1"/>
+
+    <rect x="560" y="546" width="648" height="50" rx="4" fill="#FFF7ED" stroke="#FFD8A8" stroke-width="1"/>
+    <text x="580" y="576" font-size="18" fill="#8A5A00">本次订购总金额（含税）</text>
+    <text x="1188" y="577" font-size="18" font-weight="bold" fill="#D84315" text-anchor="end">¥ 12,800.00</text>
+  </g>
+
+  <g id="footer" data-pptx-bounds="72 660 1136 52">
+    <line x1="72" y1="668" x2="1208" y2="668" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="696" font-size="18" fill="#6B7684">采购下单系统 · 使用教程</text>
+    <text x="1208" y="696" font-size="18" fill="#6B7684" text-anchor="end">03</text>
+  </g>
+</svg>

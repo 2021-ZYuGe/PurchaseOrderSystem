@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="page-head" data-pptx-bounds="72 58 1136 116">
+    <text x="72" y="78" font-size="18" fill="#6B7684" letter-spacing="1">主合同页 · 从上往下填</text>
+    <text x="72" y="126" font-size="42" font-weight="bold" fill="#1F2329">六个格子，填完就出 Word</text>
+    <text x="72" y="164" font-size="24" fill="#6B7684">真正要你动手的只有三块，其余都带好了</text>
+  </g>
+
+  <g id="step-1" data-pptx-bounds="72 196 360 170">
+    <rect x="72" y="196" width="360" height="170" rx="4" fill="#1A5FB4"/>
+    <text x="96" y="232" font-size="18" fill="#DCEBFF">第 1 格</text>
+    <text x="96" y="278" font-size="24" font-weight="bold" fill="#FFFFFF">这次是哪种情况</text>
+    <text x="96" y="314" font-size="18" fill="#DCEBFF">续签，还是首次签约<tspan x="96" dy="24">选错会影响后面自动带出的内容</tspan></text>
+  </g>
+
+  <g id="step-2" data-pptx-bounds="460 196 360 170">
+    <rect x="460" y="196" width="360" height="170" rx="4" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="484" y="232" font-size="18" fill="#6B7684">第 2 格</text>
+    <text x="484" y="278" font-size="24" font-weight="bold" fill="#1F2329">选供应商</text>
+    <text x="484" y="314" font-size="18" fill="#6B7684">只有续签才出现<tspan x="484" dy="24">联系人、账号全部自动带回</tspan></text>
+  </g>
+
+  <g id="step-3" data-pptx-bounds="848 196 360 170">
+    <rect x="848" y="196" width="360" height="170" rx="4" fill="#1A5FB4"/>
+    <text x="872" y="232" font-size="18" fill="#DCEBFF">第 3 格</text>
+    <text x="872" y="278" font-size="24" font-weight="bold" fill="#FFFFFF">合同类型</text>
+    <text x="872" y="314" font-size="18" fill="#DCEBFF">一次性发货、一件代发<tspan x="872" dy="24">或单次简易版</tspan></text>
+  </g>
+
+  <g id="step-4" data-pptx-bounds="72 386 360 170">
+    <rect x="72" y="386" width="360" height="170" rx="4" fill="#1A5FB4"/>
+    <text x="96" y="422" font-size="18" fill="#DCEBFF">第 4 格</text>
+    <text x="96" y="468" font-size="24" font-weight="bold" fill="#FFFFFF">乙方信息</text>
+    <text x="96" y="504" font-size="18" fill="#DCEBFF">公司全称、对公账号、开户行<tspan x="96" dy="24">这几项必须和营业执照一致</tspan></text>
+  </g>
+
+  <g id="step-5" data-pptx-bounds="460 386 360 170">
+    <rect x="460" y="386" width="360" height="170" rx="4" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="484" y="422" font-size="18" fill="#6B7684">第 5 格</text>
+    <text x="484" y="468" font-size="24" font-weight="bold" fill="#1F2329">甲方信息</text>
+    <text x="484" y="504" font-size="18" fill="#6B7684">已经预填好<tspan x="484" dy="24">改动会自动记住，下次不用再填</tspan></text>
+  </g>
+
+  <g id="step-6" data-pptx-bounds="848 386 360 170">
+    <rect x="848" y="386" width="360" height="170" rx="4" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="872" y="422" font-size="18" fill="#6B7684">第 6 格</text>
+    <text x="872" y="468" font-size="24" font-weight="bold" fill="#1F2329">签约与条款</text>
+    <text x="872" y="504" font-size="18" fill="#6B7684">日期、金额、税率 13%<tspan x="872" dy="24">都已预填，可临时改</tspan></text>
+  </g>
+
+  <g id="legend" data-pptx-bounds="72 572 1136 46">
+    <rect x="72" y="580" width="16" height="16" fill="#1A5FB4"/>
+    <text x="98" y="594" font-size="18" fill="#6B7684">实心：要你填</text>
+    <rect x="240" y="580" width="16" height="16" fill="#FFFFFF" stroke="#6B7684" stroke-width="1"/>
+    <text x="266" y="594" font-size="18" fill="#6B7684">空心：系统已经帮你填好</text>
+    <text x="1208" y="594" font-size="18" fill="#6B7684" text-anchor="end">填完点底部「生成合同 Word」</text>
+  </g>
+
+  <g id="footer" data-pptx-bounds="72 660 1136 52">
+    <line x1="72" y1="668" x2="1208" y2="668" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="696" font-size="18" fill="#6B7684">采购下单系统 · 使用教程</text>
+    <text x="1208" y="696" font-size="18" fill="#6B7684" text-anchor="end">11</text>
+  </g>
+</svg>

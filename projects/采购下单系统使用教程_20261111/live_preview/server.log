@@ -1,0 +1,14 @@
+[16:06:10] [INFO] svg_editor: running at http://127.0.0.1:6060 (live preview (auto-startup))
+[16:06:10] [INFO] svg_editor: project: C:\Users\PC\Desktop\Purchase Order System\projects\采购下单系统使用教程_20261111
+[16:06:10] [INFO] svg_editor: svg_output: C:\Users\PC\Desktop\Purchase Order System\projects\采购下单系统使用教程_20261111\svg_output (0 slides)
+[16:06:10] [INFO] svg_editor: idle timeout: 7200s (0 = disabled)
+ * Serving Flask app 'server'
+ * Debug mode: off
+[16:06:10] [INFO] svg_editor: WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:6060
+[16:06:10] [INFO] svg_editor: Press CTRL+C to quit
+[16:06:10] [INFO] svg_editor: 127.0.0.1 - - [11/Nov/2026 16:06:10] "GET /api/health HTTP/1.1" 200 -
+[16:06:10] [INFO] svg_editor: 127.0.0.1 - - [11/Nov/2026 16:06:10] "GET /api/health HTTP/1.1" 200 -
+[16:06:10] [INFO] svg_editor: 127.0.0.1 - - [11/Nov/2026 16:06:10] "GET / HTTP/1.1" 200 -
+[16:06:10] [INFO] svg_editor: 127.0.0.1 - - [11/Nov/2026 16:06:10] "GET /static/style.css HTTP/1.1" 200 -
+[16:06:10] [INFO] svg_editor: 127.0.0.1 - - [11/Nov/2026 16:06:10] "GET /static/app.js HTTP/1.1" 200 -

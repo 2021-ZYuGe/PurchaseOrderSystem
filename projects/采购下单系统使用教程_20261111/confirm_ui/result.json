@@ -1,0 +1,69 @@
+{
+  "primary_language": "zh-CN",
+  "canvas": "ppt169",
+  "audience": "第一次接触这套系统的采购同事：不懂技术，日常靠 Excel 和微信工作，之前靠翻旧合同找价格、复制粘贴改 Word",
+  "communication_intent": "教会零基础同事独立走完一次下单和一次主合同签署，重点讲清楚每一步点哪里、看什么、哪里最容易填错；以带着做为主、解释原理为辅",
+  "audience_outcome": "看完能自己打开系统、搜到供应商和产品、算出金额、导出正确的 Word，并知道遇到搜不到、打不开、提示要更新时该点哪里",
+  "core_message": "下单只有三步：选供应商、选产品、选付款方式；金额和合同由系统自动写好，你只需要核对",
+  "delivery_context": "主要为部门内 20 分钟现场讲解，主讲人带着同事在电脑上跟做；次要为会后单独发给同事的图文手册，可自行翻阅",
+  "artifact_afterlife": "作为新同事入职培训材料和日常查阅手册长期留存，也可打印贴在工位",
+  "content_divergence": "",
+  "delivery_purpose": "balanced",
+  "page_count": "14-16",
+  "mode": "custom",
+  "mode_behavior": "以 instructional 为唯一骨架：每页只推进一个动作，标题用动词开头（选供应商、填数量、导出清单），页内固定「为什么 / 点哪里 / 容易错」三段，章节页用大号数字重置节奏；不铺垫背景，不在操作页讲原理。",
+  "visual_style": "custom",
+  "visual_style_behavior": "由 swiss-minimal 负责精确栅格与克制：12 栏对齐、细发丝分隔线、近乎无圆角、无投影、留白占到版面的三分之一；界面示意只用 1 px 描边线框，当前要点的位置用唯一的主色实心标记，金额用强调橙，其余全是黑白灰。装饰只用来标记「第几步」和「看这里」。",
+  "color": {
+    "name": "系统蓝·留白",
+    "palette": {
+      "background": "#FFFFFF",
+      "secondary_bg": "#F4F6F8",
+      "primary": "#1A5FB4",
+      "accent": "#D84315",
+      "secondary_accent": "#1E8E3E",
+      "body_text": "#1F2329"
+    }
+  },
+  "icons": "tabler-outline",
+  "typography": {
+    "name": "微软雅黑（同族，靠字重分级）",
+    "heading": {
+      "css": "sans-serif",
+      "english": "Arial",
+      "primary": "Microsoft YaHei",
+      "sample_primary": "",
+      "sample_english": ""
+    },
+    "body": {
+      "css": "sans-serif",
+      "english": "Arial",
+      "primary": "Microsoft YaHei",
+      "sample_primary": "",
+      "sample_english": ""
+    },
+    "body_size": 24,
+    "sizes": {
+      "annotation": 18,
+      "subtitle": 32,
+      "title": 42
+    },
+    "note": "",
+    "body_size_unit": "px"
+  },
+  "image_usage": [
+    "none"
+  ],
+  "image_notes": "全篇不放照片、不放 AI 配图：教程里的「主体」就是系统界面本身，必须和屏幕上看到的一模一样，所以所有界面都用矢量线框重绘，字、按钮、颜色都能对上。产品图只在「图片会自动进 Word」那一页用一个灰色占位缩略表示。",
+  "proactive_speaker_notes": true,
+  "proactive_custom_animations": false,
+  "proactive_narration_audio": false,
+  "generation_mode": "continuous",
+  "refine_spec": false,
+  "design_spec_depth": "brief",
+  "stage": "final",
+  "status": "confirmed",
+  "stage1_sha256": "4c9da1bee628c8cf5c4040e7e8191596a4edfa5855e7d6a8043fea2ee4b5d8a4",
+  "selection_sha256": "fa19058556900e14d8f9ed83d9ea2fa0b5f1a2ed63100d056d15a861d24f5a04",
+  "confirmed_at": "2026-11-11T16:04:03"
+}

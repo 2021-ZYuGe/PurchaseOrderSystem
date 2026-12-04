@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Microsoft YaHei, Arial, sans-serif" data-pptx-page-role="content">
+  <rect id="bg" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="page-head" data-pptx-bounds="72 80 1136 86">
+    <text x="72" y="126" font-size="42" font-weight="bold" fill="#1F2329">生成后，核对这六处</text>
+  </g>
+
+  <g id="doc-mock" data-pptx-bounds="72 186 358 458">
+    <rect x="72" y="190" width="358" height="450" fill="#FFFFFF" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="251" y="236" font-size="18" font-weight="bold" fill="#1F2329" text-anchor="middle">购销框架合同</text>
+
+    <circle cx="100" cy="286" r="12" fill="#D84315"/>
+    <text x="100" y="292" font-size="18" fill="#FFFFFF" text-anchor="middle">1</text>
+    <rect x="126" y="278" width="276" height="12" fill="#E2E7EE"/>
+
+    <circle cx="100" cy="344" r="12" fill="#D84315"/>
+    <text x="100" y="350" font-size="18" fill="#FFFFFF" text-anchor="middle">2</text>
+    <rect x="126" y="336" width="212" height="12" fill="#E2E7EE"/>
+
+    <circle cx="100" cy="402" r="12" fill="#D84315"/>
+    <text x="100" y="408" font-size="18" fill="#FFFFFF" text-anchor="middle">3</text>
+    <rect x="126" y="394" width="276" height="12" fill="#E2E7EE"/>
+    <rect x="126" y="412" width="160" height="8" fill="#EEF1F5"/>
+
+    <circle cx="100" cy="460" r="12" fill="#D84315"/>
+    <text x="100" y="466" font-size="18" fill="#FFFFFF" text-anchor="middle">4</text>
+    <rect x="126" y="452" width="240" height="12" fill="#E2E7EE"/>
+
+    <circle cx="100" cy="518" r="12" fill="#D84315"/>
+    <text x="100" y="524" font-size="18" fill="#FFFFFF" text-anchor="middle">5</text>
+    <rect x="126" y="510" width="276" height="12" fill="#E2E7EE"/>
+
+    <circle cx="100" cy="576" r="12" fill="#D84315"/>
+    <text x="100" y="582" font-size="18" fill="#FFFFFF" text-anchor="middle">6</text>
+    <rect x="126" y="568" width="190" height="12" fill="#E2E7EE"/>
+  </g>
+
+  <g id="checklist" data-pptx-bounds="470 190 738 414">
+    <text x="470" y="298" font-size="18" fill="#6B7684">1</text>
+    <text x="502" y="302" font-size="24" fill="#1F2329">公司全称</text>
+
+    <text x="470" y="356" font-size="18" fill="#6B7684">2</text>
+    <text x="502" y="360" font-size="24" fill="#1F2329">统一社会信用代码</text>
+
+    <text x="470" y="414" font-size="18" fill="#6B7684">3</text>
+    <text x="502" y="418" font-size="24" fill="#1F2329">对公账号与开户行</text>
+
+    <text x="470" y="472" font-size="18" fill="#6B7684">4</text>
+    <text x="502" y="476" font-size="24" fill="#1F2329">税率 13%</text>
+
+    <text x="470" y="530" font-size="18" fill="#6B7684">5</text>
+    <text x="502" y="534" font-size="24" fill="#1F2329">金额，数字与大写要一致</text>
+
+    <text x="470" y="588" font-size="18" fill="#6B7684">6</text>
+    <text x="502" y="592" font-size="24" fill="#1F2329">签约日期</text>
+  </g>
+
+  <g id="footer" data-pptx-bounds="72 660 1136 52">
+    <line x1="72" y1="668" x2="1208" y2="668" stroke="#E2E7EE" stroke-width="1"/>
+    <text x="72" y="696" font-size="18" fill="#6B7684">采购下单系统 · 使用教程</text>
+    <text x="1208" y="696" font-size="18" fill="#6B7684" text-anchor="end">10</text>
+  </g>
+</svg>
