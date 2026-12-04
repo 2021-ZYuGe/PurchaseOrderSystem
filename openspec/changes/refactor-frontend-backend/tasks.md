@@ -16,7 +16,8 @@
   完成（2026-12-04）：63 条（保留 57 / 合并（需确认）4 / 废弃（需确认）2），逐条带文件:行号；待 2.2 逐条确认后定稿
 - [x] 2.2 逐条确认 2.1 的清单，把"属于缺陷"的条目单列到 `docs/已知缺陷.md`，不并入重构；验证：两份清单均无"待定"条目
   确认（2026-12-04）：63 条全部定稿（保留 58 / 合并 4 / 废弃 1）；空单置全款登记为缺陷 P4；未导出刷新确认选 A（新增离开确认）并同步 `specs/web-ui` 的「误刷新」场景
-- [ ] 2.3 新建 `程序/paths.py`，集中定义 `ROOT` / `DATA_DIR` / `WEB_DIR` / `TEMPLATE_DIR` / `RUNTIME_DIR` / `EXPORT_DIR` / `LOG_DIR`；验证：文件内只有常量与读取函数，无业务逻辑
+- [x] 2.3 新建 `工具/paths.py`（原计划 `程序/paths.py`；2026-12-04 经维护者确认改放 `工具/`：符合 D10「新增文件小写英文、中文命名放最后」，且 20 个旧脚本零引导直接 `from paths import`；阶段 5 目录分离时随目录搬到 `程序/paths.py`），集中定义 `TOOLS_DIR` / `ROOT` / `DATA_DIR` / `WEB_DIR` / `TEMPLATE_DIR` / `RUNTIME_DIR` / `EXPORT_DIR` / `LOG_DIR`；验证：文件内只有常量与读取函数，无业务逻辑
+  完成（2026-12-04）：常量为字符串，与改造前各脚本算出的一字不差（`pathlib` 版会打断 `'pong|' + ROOT` 这类拼接）；AST 检查无函数 / 类、只调用 `os.path`；与 18 个模块 54 处路径常量逐字符相等（`sqlite_store` 用 `Path.resolve()`，盘符大小写随启动方式不同，功能等价）。验证时发现 `打开系统.py`、`打开合同页.py`、`fill_contract_terms.py` 在 import 时就会转交 / 启动，验证脚本只能 `py_compile` 它们
 - [ ] 2.4 把 22 个 Python 文件中的 21 处 `HERE` / `ROOT` 定义改为从 `paths.py` 导入，含两处双跳 `dirname`；验证：全仓搜索 `os.path.dirname(os.path.abspath(__file__))` 仅剩 `paths.py` 一处
 - [ ] 2.5 路径收敛后跑全流程回归：启动 → 导入一份合同 → 下单 → 导出清单 → 导出主体合同 → 到期面板；验证：六步全部正常，导出文件与改造前一致
 - [ ] 2.6 选定 10 份典型合同：两家甲方、含 `.doc`、含无期限条款、含错别字供应商名、含多产品行、含空供应商名；验证：清单写入 `backend/tests/fixtures/README.md` 并注明每份覆盖的边界情况
