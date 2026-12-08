@@ -56,7 +56,8 @@
 
 ## 4. 阶段 3 · 前端等价重做
 
-- [ ] 4.1 初始化 Vue 3 + Vite + TS + Element Plus，建立两页路由（下单、合同）与布局骨架；验证：`npm run build` 产出可由后端托管的 `dist/`，页面数量与旧版一致
+- [x] 4.1 初始化 Vue 3 + Vite + TS + Element Plus，建立两页路由（下单、合同）与布局骨架；验证：`npm run build` 产出可由后端托管的 `dist/`，页面数量与旧版一致
+  完成（2026-12-04）：`web-next/` 升级为 Vue 3 + Vite + TS + Element Plus（vue 3.5.47 / vue-router 5.6.1 / element-plus 2.14.9 / vite 8.4.1 / vue-tsc 3.4.1）；`index.html` + `src/main.ts` + `src/App.vue`（顶栏 + 内容区）+ `src/router/index.ts`（hash 路由：`/` 下单、`/contract` 合同）+ 两页骨架；`typecheck` 改用 `vue-tsc`。后端 `backend/runtime.py` 加了 `CAIGOU_STATIC_DIR` 覆盖静态目录（默认仍是旧 `web/`，两种前端并存）。验证：`npm run build` 通过（`dist/index.html` + assets；JS 1,015 kB / CSS 362 kB，Vite 提示可拆包——阶段 3 再优化）；用 `CAIGOU_STATIC_DIR=web-next/dist` 起 `backend.serve`，Playwright 实测：导航 `[下单, 合同]`、下单页文案、点击后 hash `#/contract`、合同页文案，console 无错误；不设该变量时 `/` 仍是旧页面（`class="header"`）。页面数量与旧版一致（2 页）；41 项后端测试仍全绿
 - [ ] 4.2 下单页等价实现：供应商选择、产品搜索与加行、单价/数量/备注、付款方式与预付款门槛、汇总区、甲方选择、导出清单；验证：对照 `docs/功能清单.md` 逐条打钩，无遗漏
 - [ ] 4.3 合同页等价实现：选择供应商、当前合同与剩余天数提示、生成主体合同、合同到期面板与手工登记；验证：功能清单中合同页条目全部通过
 - [ ] 4.4 保留 `party-a-aware-ordering` 定义的行为：甲方分组提示、自动预选、导出跟随甲方、切换供应商确认与重置；验证：逐条对照该变更的 spec 场景

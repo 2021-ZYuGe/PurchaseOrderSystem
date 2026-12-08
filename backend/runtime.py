@@ -4,6 +4,7 @@
 旧页面的 _alive.js 靠 /__alive 长连接判断“还有没有页面开着”；
 所有页面关掉约 6 秒后服务自动退出（一键更新进行中不退出）——这是旧系统的使用习惯，保留。
 """
+import os
 import sys
 import threading
 import time
@@ -12,7 +13,10 @@ from pathlib import Path
 _TOOLS = Path(__file__).resolve().parents[1] / '工具'
 if str(_TOOLS) not in sys.path:
     sys.path.insert(0, str(_TOOLS))
-from paths import ROOT, WEB_DIR  # noqa: E402  唯一路径定义见 工具/paths.py
+from paths import ROOT, WEB_DIR as _WEB_DIR  # noqa: E402  唯一路径定义见 工具/paths.py
+
+# 阶段 3 期间新旧前端并存：默认托管旧 web/，设 CAIGOU_STATIC_DIR 可指向 web-next/dist
+WEB_DIR = Path(os.environ.get('CAIGOU_STATIC_DIR') or _WEB_DIR)
 
 _LOCK = threading.Lock()
 _ALIVE = {}            # 页面连接 id -> 最后活动时间

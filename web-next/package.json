@@ -4,11 +4,22 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
     "gen-types": "node scripts/gen-types.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit"
   },
   "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
     "openapi-typescript": "^7.13.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vue-tsc": "^3.4.1"
+  },
+  "dependencies": {
+    "element-plus": "^2.14.9",
+    "vue": "^3.5.47",
+    "vue-router": "^5.6.1"
   }
 }

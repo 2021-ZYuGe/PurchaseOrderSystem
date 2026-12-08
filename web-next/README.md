@@ -7,6 +7,7 @@
 - **TypeScript 必须钉 5.x**：npm 默认装到 7.0.2（原生实现），openapi-typescript 7 调 TS 的 JS API 会崩（`ts.factory` undefined）。当前 5.9.3。
 - Node：本机 `D:\nodejs`（v26.13.1 / npm 11.20.0）；PowerShell 里用 `npm.cmd`。
 - 页面还没开始，阶段 3 才做 Vue 3 + Vite + TS + Element Plus。
+- 4.1 已完成：两页骨架（hash 路由 `/` 下单、`/contract` 合同）。`npm.cmd run build` 产出 `dist/`；后端设 `CAIGOU_STATIC_DIR=<项目根>\web-next\dist` 即可托管新版（默认仍托管旧 `web/`，两种前端并存）。
 
 规划内容：
 - Vue 3 + Vite + TypeScript + Element Plus

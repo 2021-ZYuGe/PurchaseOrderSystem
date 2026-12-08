@@ -55,7 +55,7 @@
 
 ## 接着干从这里开始
 
-1. **阶段 1 与阶段 2 全部完成（2026-12-04）**：依赖已装（fastapi 0.165.2 / uvicorn 0.56.0 / click 8.5.1，`backend/requirements.txt`）；backend 具备 12 个新接口 + 10 个旧接口兼容层、统一错误与请求 ID、静态托管旧页面、`start_backend.bat` 单进程启动与单实例拦截；`web-next` 已有最小 TS 工程与 `openapi-typescript` 生成类型（TypeScript 钉 5.x）。下一步：**阶段 3 · 4.1 初始化 Vue 3 + Vite + TS + Element Plus**（两页路由与布局骨架；验证 `npm run build` 产出可由后端托管的 `dist/`，页面数量与旧版一致）
+1. **阶段 1、2 完成；阶段 3 已开工（2026-12-04）**：backend 具备 12 个新接口 + 10 个旧接口兼容层、统一错误与请求 ID、静态托管、`start_backend.bat` 单进程启动与单实例拦截；`web-next` 已初始化 Vue 3 + Vite + TS + Element Plus，两页骨架（hash 路由）通过 `npm run build`，`CAIGOU_STATIC_DIR` 可托管 `dist/`，Playwright 实测两页与路由。下一步：**4.2 下单页等价实现**（供应商选择、产品搜索与加行、单价 / 数量 / 备注、付款方式与预付款门槛、汇总区、甲方选择、导出清单；验证：对照 `docs/功能清单.md` 逐条打钩，无遗漏）
 2. 过渡期约束：`backend/core/` 下的三份副本（`store.py`、`contract_parser.py`、`docgen.py`）与 `工具/` 下的原文件在阶段 2 切换入口之前是并存的，改一处必须同步另一处
 3. 准入条件：改解析相关代码前先跑快照测试（`运行环境\python.exe -m unittest discover -s backend/tests -p "test_*.py" -v`，现在全绿）；口径基线随数据库内容变化，导入后需重建；目录分离在阶段 5（5.3）才做
 
