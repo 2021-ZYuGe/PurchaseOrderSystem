@@ -11,8 +11,8 @@
 白名单（REPLACEABLE）之外的目录永不触碰：
   static/   产品图片、导出的合同、data.js 缓存（运行时产物）
   runtime/  内置 Python（体积大，坏了重装即可）
-  数据/     数据库与备份（只允许 backup / restore）
-  配置/     本机.json（跟随机器）
+  data/     数据库与备份（只允许 backup / restore）
+  config/   本机.json（跟随机器）
   archive/  归档的旧代码
 
 更新器必须从项目根之外运行（Windows 不能重命名进程当前目录）。
@@ -41,7 +41,7 @@ from backend.version_manifest import decide, load_manifest
 REPLACEABLE = ('backend', 'frontend', 'scripts', 'templates', 'start.bat')
 
 # 绝不允许出现在更新包里的顶层项：替换它们会毁掉数据或本机配置
-FORBIDDEN = ('数据', '配置', 'static', 'runtime', 'archive')
+FORBIDDEN = ('data', 'config', 'static', 'runtime', 'archive')
 
 
 @dataclass

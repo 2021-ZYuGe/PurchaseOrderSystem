@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""本机配置：从环境变量与 配置/本机.json 读取，启动时校验。
+"""本机配置：从环境变量与 config/本机.json 读取，启动时校验。
 
-配置跟随机器、不随程序走（阶段 5 会放进 配置/ 目录）。
+配置跟随机器、不随程序走（阶段 5 会放进 config/ 目录）。
 缺文件、JSON 坏了、必填项缺失或为空、端口非法 —— 都直接拒绝启动，并逐条列出问题。
 不允许带着半份配置跑起来：那种故障会静默算错，比启动失败难查得多。
 """
@@ -42,7 +42,7 @@ def load_config(path=None) -> LocalConfig:
     if not p.is_file():
         raise ConfigError(
             '配置缺失：%s 不存在。\n'
-            '照 配置/本机.example.json 建一份；也可以用环境变量 CAIGOU_CONFIG 指定路径。' % p
+            '照 config/本机.example.json 建一份；也可以用环境变量 CAIGOU_CONFIG 指定路径。' % p
         )
     try:
         raw = json.loads(p.read_text(encoding='utf-8'))

@@ -32,7 +32,7 @@ def create_app(config, mount_static=True) -> FastAPI:
     # 合同来源由本机配置决定；空列表表示“未配置”，扫描器会给出明确状态
     store.set_contract_sources(config.contract_sources)
     if not config.contract_sources:
-        _log.warning('未配置合同来源目录（配置/本机.json 的 contract_sources 为空）')
+        _log.warning('未配置合同来源目录（config/本机.json 的 contract_sources 为空）')
 
     for src in config.contract_sources:
         if not Path(src).is_dir():

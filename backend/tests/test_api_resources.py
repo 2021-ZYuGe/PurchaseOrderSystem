@@ -29,7 +29,7 @@ class ApiResources(unittest.TestCase):
         cls._tmp = tempfile.TemporaryDirectory(prefix='caigou_api_')
         cls.tmp = Path(cls._tmp.name)
         cls.db = cls.tmp / 'purchase.db'
-        shutil.copy2(ROOT / '数据' / 'purchase.db', cls.db)
+        shutil.copy2(ROOT / 'data' / 'purchase.db', cls.db)
         cls._db_path = store.DB_PATH
         cls._out_dir = docgen.OUT_DIR
         store.DB_PATH = cls.db

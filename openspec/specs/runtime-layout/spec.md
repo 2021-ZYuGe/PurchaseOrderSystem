@@ -22,25 +22,25 @@
 
 ### Requirement: 程序、数据、配置三目录分离
 
-系统 SHALL 在顶层把「代码」「数据」「配置」分开：代码在 `backend/`（服务端）、`frontend/`（前端源码与构建产物）、`scripts/`（运维脚本）、`templates/`（合同模板）、`runtime/`（内置运行环境）；数据在 `数据/`；本机配置在 `配置/`。
+系统 SHALL 在顶层把「代码」「数据」「配置」分开：代码在 `backend/`（服务端）、`frontend/`（前端源码与构建产物）、`scripts/`（运维脚本）、`templates/`（合同模板）、`runtime/`（内置运行环境）；数据在 `data/`；本机配置在 `config/`。
 
-`数据/` MUST NOT 在程序更新过程中被写入或删除，唯一例外是升级前的备份写入与失败时从备份恢复；`配置/` MUST 跟随单台机器，不随程序包分发。`static/`（产品图片、导出的合同、`data.js` 缓存）MUST NOT 被程序更新覆盖。
+`data/` MUST NOT 在程序更新过程中被写入或删除，唯一例外是升级前的备份写入与失败时从备份恢复；`config/` MUST 跟随单台机器，不随程序包分发。`static/`（产品图片、导出的合同、`data.js` 缓存）MUST NOT 被程序更新覆盖。
 
-程序对 `数据/` 的写操作 MUST 限制在路径白名单内。
+程序对 `data/` 的写操作 MUST 限制在路径白名单内。
 
 #### Scenario: 替换程序目录
 - **WHEN** 用户用新版本压缩包更新程序
-- **THEN** `数据/purchase.db` 内容与修改时间不变
-- **AND** `配置/本机.json` 保持不变
+- **THEN** `data/purchase.db` 内容与修改时间不变
+- **AND** `config/本机.json` 保持不变
 - **AND** `static/图片/` 与 `static/_生成合同/` 保持不变
 
 #### Scenario: 更新过程写入数据目录
 - **WHEN** 启动器执行更新
-- **THEN** 对 `数据/` 的写入仅出现在 `backups/pre_update_*.db` 与失败恢复两处
+- **THEN** 对 `data/` 的写入仅出现在 `backups/pre_update_*.db` 与失败恢复两处
 - **AND** 导出文件与日志不会被清除
 
 #### Scenario: 配置丢失
-- **WHEN** `配置/本机.json` 不存在
+- **WHEN** `config/本机.json` 不存在
 - **THEN** 系统启动并给出"未配置合同目录"的引导
 - **AND** 不因缺少配置而无法打开已有数据
 
@@ -70,7 +70,7 @@
 
 ### Requirement: 升级前一致性备份
 
-每次执行迁移之前，系统 MUST 生成一致性备份并落盘到 `数据/backups/pre_update_<版本>_<时间>.db`。备份 MUST 通过 SQLite 的备份机制生成，MUST NOT 以直接复制数据库文件的方式实现。
+每次执行迁移之前，系统 MUST 生成一致性备份并落盘到 `data/backups/pre_update_<版本>_<时间>.db`。备份 MUST 通过 SQLite 的备份机制生成，MUST NOT 以直接复制数据库文件的方式实现。
 
 #### Scenario: 备份可用性
 - **WHEN** 升级前备份完成
@@ -84,7 +84,7 @@
 
 ### Requirement: 合同来源按机器配置
 
-合同来源目录 SHALL 由 `配置/本机.json` 的 `contract_sources` 数组提供，支持多个目录，每台机器独立配置。
+合同来源目录 SHALL 由 `config/本机.json` 的 `contract_sources` 数组提供，支持多个目录，每台机器独立配置。
 
 首次启动 MUST 探测常见位置（桌面、下载、文档及其 OneDrive 重定向变体）并列出候选供用户勾选；用户 MUST 能手动增删目录。每个已配置目录 MUST 实时显示待导入份数。
 

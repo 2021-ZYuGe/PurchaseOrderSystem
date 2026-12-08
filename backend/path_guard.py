@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """数据目录写白名单（阶段 4 · 5.4）。
 
-约定：**更新期间**，对 `数据/` 的写入只允许两类：
-  - backup：写 `数据/backups/` 下的备份文件；
-  - restore：写 `数据/purchase.db`（恢复）。
+约定：**更新期间**，对 `data/` 的写入只允许两类：
+  - backup：写 `data/backups/` 下的备份文件；
+  - restore：写 `data/purchase.db`（恢复）。
 其他任何写入（日志、JSON、导出、临时文件）在更新上下文中一律拒绝。
 
 平时（不在更新上下文）不拦截应用自身的正常写入，只提供同一套校验函数给更新流程用。
@@ -30,7 +30,7 @@ _writes: List[Tuple[str, str]] = []
 
 
 class DataWriteError(PermissionError):
-    """更新期间试图向 数据/ 写白名单以外的内容。"""
+    """更新期间试图向 data/ 写白名单以外的内容。"""
 
 
 def _in_update() -> bool:
@@ -62,12 +62,12 @@ def check_data_write(path, purpose: str, data_root: Optional[Path] = None) -> No
 
     if _in_update() and purpose not in ALLOWED_UPDATE_PURPOSES:
         raise DataWriteError(
-            '更新期间不允许写 数据/（用途=%r，路径=%s）；只允许 backup / restore' % (purpose, p)
+            '更新期间不允许写 data/（用途=%r，路径=%s）；只允许 backup / restore' % (purpose, p)
         )
     if purpose == 'backup':
         backups = (root / 'backups').resolve()
         if p != backups and backups not in p.parents:
-            raise DataWriteError('备份只能写 数据/backups/：%s' % p)
+            raise DataWriteError('备份只能写 data/backups/：%s' % p)
     elif purpose == 'restore':
         expected = (root / 'purchase.db').resolve()
         if p != expected:

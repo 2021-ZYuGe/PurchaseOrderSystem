@@ -15,15 +15,15 @@ __pycache__/
 # data.js 是数据库生成给网页的缓存，启动时自动重建
 static/data.js
 static/data.js.lock
-数据/_运行日志.txt
-数据/_合并日志.txt
-数据/*.log
-数据/日志/
+data/_运行日志.txt
+data/_合并日志.txt
+data/*.log
+data/日志/
 _增量批次_*/
 static/_生成合同/
 
-# ---- 数据备份与归档（体积大，由 数据/backups 单独承担）----
-数据/backups/
+# ---- 数据备份与归档（体积大，由 data/backups 单独承担）----
+data/backups/
 *.zip
 
 # ---- 业务图片（56MB，非代码，保留在磁盘上，不进版本库）----
@@ -41,8 +41,8 @@ static/图片/
 *.bak
 *.bak_*
 
-# ---- 本机配置（跟随机器，不进版本库；配置/本机.example.json 入库）----
-配置/本机.json
+# ---- 本机配置（跟随机器，不进版本库；config/本机.example.json 入库）----
+config/本机.json
 
 # ---- 前端 ----
 # frontend/dist 必须入库：同事机器永不装 Node，只接收构建好的产物；
@@ -62,5 +62,5 @@ Thumbs.db
 .DS_Store
 
 # ---- SQLite 运行时文件 ----
-数据/*.db-shm
-数据/*.db-wal
+data/*.db-shm
+data/*.db-wal

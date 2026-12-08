@@ -23,7 +23,7 @@ class PendingSources(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory(prefix='caigou_src_')
         self.tmp = Path(self._tmp.name)
         db = self.tmp / 'purchase.db'
-        shutil.copy2(ROOT / '数据' / 'purchase.db', db)
+        shutil.copy2(ROOT / 'data' / 'purchase.db', db)
         self._db = store.DB_PATH
         store.DB_PATH = db
         store.set_contract_sources(None)

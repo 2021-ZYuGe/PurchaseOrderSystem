@@ -1143,7 +1143,7 @@ def scan_pending_contracts():
         "检查时间": time.strftime("%Y-%m-%d %H:%M:%S"),
         "已配置": (bool(roots) if configured else True),
         "未配置": unconfigured,
-        "配置说明": ("未配置合同目录，请在 配置/本机.json 的 contract_sources 中填写至少一个合同目录。"
+        "配置说明": ("未配置合同目录，请在 config/本机.json 的 contract_sources 中填写至少一个合同目录。"
                    if unconfigured else ""),
     }
     with _PENDING_LOCK:

@@ -5,7 +5,7 @@
     运行环境\\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8899
 
 配置：环境变量 CAIGOU_CONFIG（配置文件路径）、CAIGOU_PORT、CAIGOU_MACHINE_NAME，
-      以及 配置/本机.json。配置有问题时直接退出（exit 2）并列出问题。
+      以及 config/本机.json。配置有问题时直接退出（exit 2）并列出问题。
 """
 import sys
 

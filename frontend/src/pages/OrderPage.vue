@@ -18,7 +18,7 @@
       type="warning"
       :closable="false"
       title="未配置合同目录"
-      :description="pendingMessage || '请在 配置/本机.json 的 contract_sources 中填写至少一个合同目录，保存后刷新页面。'"
+      :description="pendingMessage || '请在 config/本机.json 的 contract_sources 中填写至少一个合同目录，保存后刷新页面。'"
       show-icon
     />
     <el-alert

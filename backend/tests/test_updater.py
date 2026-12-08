@@ -36,7 +36,7 @@ class Updater(unittest.TestCase):
         # 不该被替换的内容
         (self.program / 'static').mkdir()
         (self.program / 'static' / 'keep.txt').write_text('keep', encoding='utf-8')
-        self.data = self.root / '数据'
+        self.data = self.root / 'data'
         self.data.mkdir()
         self.db = self.data / 'purchase.db'
         conn = sqlite3.connect(str(self.db))
@@ -119,11 +119,11 @@ class Updater(unittest.TestCase):
         self.assertEqual((self.program / 'static' / 'keep.txt').read_text(encoding='utf-8'), 'keep')
 
     def test_package_with_forbidden_dir_is_rejected(self):
-        """包里带 数据/ 或 配置/ 必须直接拒绝——替换它们会毁掉数据与本机配置。"""
+        """包里带 data/ 或 config/ 必须直接拒绝——替换它们会毁掉数据与本机配置。"""
         evil = self.root / 'evil.zip'
         with zipfile.ZipFile(evil, 'w') as z:
             z.writestr('backend/marker.txt', 'new')
-            z.writestr('数据/purchase.db', 'destroyed')
+            z.writestr('data/purchase.db', 'destroyed')
         result = update(self.program, self.data, str(evil), migrate=lambda p, db: None)
         self.assert_old_intact(result)
         self.assertIn('不允许替换', result.error)

@@ -14,7 +14,7 @@
 
 后端托管前端在 `/`（`frontend/dist/`，构建产物）；运行时接口：`/__ping`、`/__alive`、`/__bye`、`/__stop`。页面全关约 6 秒后服务自动退出（一键更新中不退出）。`/图片`、`/_生成合同`、`/data.js`、`/favicon.ico` 始终来自 `static/`。
 
-配置：照项目根的 `配置/本机.example.json` 建 `配置/本机.json`（不进 git）；也可用环境变量 `CAIGOU_CONFIG`、`CAIGOU_PORT`、`CAIGOU_MACHINE_NAME`。缺文件、JSON 坏了、缺 `contract_sources` 键会启动失败并逐条列出问题；`contract_sources: []` 是合法的“未配置”，页面会显示引导而不是“0 份待导入”。`CAIGOU_STATIC_DIR` 可覆盖前端静态目录（默认 `frontend/dist`）。
+配置：照项目根的 `config/本机.example.json` 建 `config/本机.json`（不进 git）；也可用环境变量 `CAIGOU_CONFIG`、`CAIGOU_PORT`、`CAIGOU_MACHINE_NAME`。缺文件、JSON 坏了、缺 `contract_sources` 键会启动失败并逐条列出问题；`contract_sources: []` 是合法的“未配置”，页面会显示引导而不是“0 份待导入”。`CAIGOU_STATIC_DIR` 可覆盖前端静态目录（默认 `frontend/dist`）。
 
 错误响应统一 `{code, message, detail}`；每个响应带 `X-Request-ID`，日志用同一个 ID 串联。
 
@@ -35,10 +35,10 @@
 - `core/`    领域逻辑，从 `scripts/` 迁入，迁移期间不修改逻辑
 - `migrations/` 数据库版本迁移：`migrate(db_path)` 整批一个事务，每条 SAVEPOINT，失败整批回滚；有 pending 时先做 `.backup`。当前版本：1 基线、2 收录索引改 `contract_no` 主键（5.1/5.2/5.5）
 - `backup.py` 升级前备份：SQLite backup API → 临时文件 → `integrity_check` → 原子改名；`restore_database` 恢复前先安全备份
-- `updater.py` 五步更新/回滚（下载校验 → 备份 → 白名单逐项换入 → 迁移 → 落定）。**按白名单替换** `backend/`、`frontend/`、`scripts/`、`templates/`、`start.bat`；`static/`、`runtime/`、`数据/`、`配置/`、`archive/` 永不替换，包内含这些目录直接拒绝。从项目根之外运行：`runtime\python.exe -m backend.updater --source <包>`，或 `--manifest latest.json --current <版本> --channel beta`
+- `updater.py` 五步更新/回滚（下载校验 → 备份 → 白名单逐项换入 → 迁移 → 落定）。**按白名单替换** `backend/`、`frontend/`、`scripts/`、`templates/`、`start.bat`；`static/`、`runtime/`、`data/`、`config/`、`archive/` 永不替换，包内含这些目录直接拒绝。从项目根之外运行：`runtime\python.exe -m backend.updater --source <包>`，或 `--manifest latest.json --current <版本> --channel beta`
 - `version_manifest.py` 灰度：`latest.json` 的 paused / channel / min_version 决策；paused 时不安装
-- `crash.py` 未捕获异常写 `数据/日志/crash_*.txt`（500 中间件 + 进程/线程钩子；版本与目录都在报告里）
-- `path_guard.py` 更新期间数据目录写白名单：只允许 `backup`（`数据/backups/`）与 `restore`（`数据/purchase.db`）
+- `crash.py` 未捕获异常写 `data/日志/crash_*.txt`（500 中间件 + 进程/线程钩子；版本与目录都在报告里）
+- `path_guard.py` 更新期间数据目录写白名单：只允许 `backup`（`data/backups/`）与 `restore`（`data/purchase.db`）
 - `main.py`  应用入口
 
 旧服务端已归档到 `archive/旧服务/`，不参与运行。

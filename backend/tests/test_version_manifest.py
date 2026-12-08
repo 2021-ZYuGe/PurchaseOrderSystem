@@ -56,7 +56,7 @@ class VersionManifest(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         program = tmp / '程序'; program.mkdir()
         (program / 'version.txt').write_text('old', encoding='utf-8')
-        data = tmp / '数据'; data.mkdir()
+        data = tmp / 'data'; data.mkdir()
         p = tmp / 'latest.json'
         p.write_text(json.dumps({'version': '2026.12.08', 'channel': 'beta', 'paused': True,
                                  'min_version': '0.1.0', 'package': 'x.zip'}), encoding='utf-8')
