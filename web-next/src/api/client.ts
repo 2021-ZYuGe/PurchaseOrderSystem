@@ -5,7 +5,6 @@ export type Supplier = components['schemas']['Supplier']
 export type Product = components['schemas']['Product']
 export type SupplierList = components['schemas']['SupplierList']
 export type ProductList = components['schemas']['ProductList']
-
 export type Freshness = components['schemas']['Freshness']
 export type SyncPending = components['schemas']['SyncPending']
 export type LegacyContractStatus = {
@@ -13,10 +12,88 @@ export type LegacyContractStatus = {
   data?: { freshness?: Freshness; pending?: SyncPending }
 }
 
+export type ArchiveSupplier = {
+  name: string
+  credit_code: string
+  contact: string
+  tel: string
+  email: string
+  addr: string
+  wechat: string
+  legal: string
+  bank_name: string
+  bank_account: string
+  bank_open: string
+  last_sign: string
+  last_order_amount?: number
+  last_order_date?: string
+}
+
+export type Archive = { suppliers: ArchiveSupplier[]; party_a: Record<string, unknown> }
+
+export type ExpiryItem = {
+  供应商: string
+  起始日?: string | null
+  到期日?: string | null
+  剩余天数?: number | null
+  档位?: string
+  档位名?: string
+  合同号?: string
+  合同文件?: string
+  来源?: string
+  备注?: string
+  待确认?: boolean
+  最近签约?: string
+  合同份数?: number
+}
+
+export type ExpiryData = {
+  today: string
+  total: number
+  counts: Record<string, number>
+  items: ExpiryItem[]
+}
+
+export type OkResp<T> = { ok: true; data: T } | { ok: false; error?: string }
+
+export type DocResp = {
+  ok: boolean
+  name?: string
+  path?: string
+  url?: string
+  todo?: string[]
+  error?: string
+}
+
+export type TermResp = {
+  ok: boolean
+  data?: { 供应商: string; 起始日?: string; 到期日?: string }
+  overview?: ExpiryData
+  error?: string
+}
+
 async function getJson<T>(url: string): Promise<T> {
   const r = await fetch(url, { cache: 'no-store' })
   if (!r.ok) throw new Error(`请求失败：${r.status} ${url}`)
   return (await r.json()) as T
+}
+
+export async function postJson<T>(url: string, payload: unknown): Promise<T> {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload ?? {}),
+  })
+  const text = await r.text()
+  try {
+    return JSON.parse(text) as T
+  } catch {
+    // 静态预览服务（python -m http.server）不支持 POST，会返回 HTML
+    return {
+      ok: false,
+      error: '当前页面是“网页预览”模式，只能浏览网页，不能生成合同。请用系统自带的启动方式重新打开。',
+    } as T
+  }
 }
 
 export const fetchSuppliers = (limit = 200) =>
@@ -26,3 +103,21 @@ export const searchProducts = (q: string, limit = 20) =>
   getJson<ProductList>(`/api/products?q=${encodeURIComponent(q)}&limit=${limit}`)
 
 export const fetchContractStatus = () => getJson<LegacyContractStatus>('/api/contract_status')
+
+export const fetchArchive = () => postJson<OkResp<Archive>>('/api/archive', {})
+
+export const fetchExpiry = () => getJson<OkResp<ExpiryData>>('/api/contract_expiry')
+
+export const saveTerm = (p: { 供应商: string; 起始日: string; 到期日: string; 备注: string }) =>
+  postJson<TermResp>('/api/save_contract_term', p)
+
+export const deleteTerm = (supplier: string) =>
+  postJson<TermResp>('/api/delete_contract_term', { 供应商: supplier })
+
+export const saveSupplier = (partyB: Record<string, string>) =>
+  postJson<{ ok: boolean; error?: string }>('/api/save_supplier', partyB)
+
+export const makeContract = (payload: unknown) => postJson<DocResp>('/api/make_contract', payload)
+
+export const makeInfoSheet = (payload: unknown) =>
+  postJson<DocResp>('/api/make_info_sheet', payload)

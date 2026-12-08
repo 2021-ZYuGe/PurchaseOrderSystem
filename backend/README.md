@@ -12,7 +12,7 @@
 - 等价命令：`运行环境\python.exe -m backend.serve`
 - 开发时也可以：`运行环境\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8899`
 
-旧页面由后端托管在 `/`（`web/` 目录）；运行时接口：`/__ping`、`/__alive`、`/__bye`、`/__stop`。页面全关约 6 秒后服务自动退出（一键更新中不退出）。
+旧页面由后端托管在 `/`（`web/` 目录）；运行时接口：`/__ping`、`/__alive`、`/__bye`、`/__stop`。页面全关约 6 秒后服务自动退出（一键更新中不退出）。`/图片` 与 `/_生成合同` 始终来自旧 `web/`（阶段 3 新前端托管在 `dist` 时也如此）。
 
 配置：照 `配置/本机.example.json` 建 `配置/本机.json`（不进 git）；也可用环境变量 `CAIGOU_CONFIG`、`CAIGOU_PORT`、`CAIGOU_MACHINE_NAME`。缺配置、JSON 坏了、缺 `contract_sources` 都会启动失败并逐条列出问题。`CAIGOU_STATIC_DIR` 可把静态目录指到 `web-next/dist`（阶段 3 新旧前端并存，默认仍是 `web/`）。
 

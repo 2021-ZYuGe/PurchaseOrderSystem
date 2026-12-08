@@ -1,5 +1,18 @@
 <template>
   <div class="order-page">
+    <div class="expiry-head">
+      <el-button @click="expiryOpen = true">
+        合同到期<span v-if="badgeCount" class="badge">{{ badgeCount > 99 ? '99+' : badgeCount }}</span>
+      </el-button>
+    </div>
+    <el-alert v-if="bannerText" :type="bannerUrgent ? 'error' : 'warning'" :closable="false" class="expiry-banner">
+      <div class="banner-row">
+        <span>{{ bannerText }}</span>
+        <el-button size="small" @click="expiryOpen = true">查看并处理</el-button>
+      </div>
+    </el-alert>
+    <ExpiryPanel v-model="expiryOpen" @changed="loadExpiry" />
+
     <el-card class="block">
       <template #header><span class="step">1</span>选择供应商</template>
       <div class="row">
@@ -148,10 +161,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 
-import { fetchSuppliers, searchProducts, type Product, type Supplier } from '../api/client'
+import { fetchExpiry, fetchSuppliers, searchProducts, type ExpiryData, type Product, type Supplier } from '../api/client'
+import ExpiryPanel from '../components/ExpiryPanel.vue'
 import { buildOrderDoc, DEFAULT_REMARK, DELIVERY_ADDR_DEFAULT, ORDER_DELIVERY_YEAR } from '../order/docx'
 import {
   ORDER_PARTY_KEY,
@@ -202,6 +216,46 @@ const deliveryAddr = ref('')
 const imgPreview = ref(false)
 const previewSrc = ref('')
 const exporting = ref(false)
+
+// 合同到期：入口徽标、横幅、面板
+const expiryData = ref<ExpiryData | null>(null)
+const expiryOpen = ref(false)
+const badgeCount = computed(() => {
+  const c = expiryData.value?.counts || {}
+  return (c.d3 || 0) + (c.d7 || 0) + (c.d30 || 0)
+})
+const bannerUrgent = computed(() => {
+  const c = expiryData.value?.counts || {}
+  return (c.expired || 0) + (c.d3 || 0) + (c.d7 || 0) > 0
+})
+const bannerText = computed(() => {
+  const d = expiryData.value
+  if (!d || !d.counts) return ''
+  const c = d.counts
+  const urgent = (c.expired || 0) + (c.d3 || 0) + (c.d7 || 0)
+  const soon = (c.d30 || 0) + (c.d90 || 0)
+  if (!urgent && !soon) return ''
+  const parts: string[] = []
+  if (c.expired) parts.push(`已过期 ${c.expired} 家`)
+  if (c.d3) parts.push(`${c.d3} 家 3 天内到期`)
+  if (c.d7) parts.push(`${c.d7} 家 1 周内到期`)
+  if (c.d30) parts.push(`${c.d30} 家 1 个月内到期`)
+  if (c.d90) parts.push(`${c.d90} 家 3 个月内到期`)
+  return `⏰ 合同到期：${parts.join(' · ')}（共 ${d.total} 家供应商，数据截至 ${d.today}）`
+})
+
+async function loadExpiry() {
+  try {
+    const j = await fetchExpiry()
+    if (j.ok) expiryData.value = j.data
+  } catch {
+    /* 到期数据读不到就不显示 */
+  }
+}
+
+function onVisible() {
+  if (!document.hidden) loadExpiry()
+}
 
 function loadThreshold(): number {
   const v = parseFloat(localStorage.getItem(THRESHOLD_KEY) || '')
@@ -422,6 +476,8 @@ function applyInfo(name: string) {
 }
 
 onMounted(async () => {
+  loadExpiry()
+  document.addEventListener('visibilitychange', onVisible)
   try {
     const res = await fetchSuppliers(200)
     suppliers.value = res.items || []
@@ -439,6 +495,10 @@ onMounted(async () => {
     partyAName.value = PARTY_A_DEFAULT
     applyInfo(PARTY_A_DEFAULT)
   }
+})
+
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', onVisible)
 })
 </script>
 
@@ -577,5 +637,32 @@ onMounted(async () => {
 
 .actions {
   margin-top: 16px;
+}
+
+.expiry-head {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 6px;
+  border-radius: 9px;
+  background: #e53935;
+  color: #fff;
+  font-size: 11px;
+}
+
+.banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 </style>

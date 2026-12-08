@@ -41,10 +41,13 @@ def create_app(config, mount_static=True) -> FastAPI:
     def _api_not_found(rest: str):
         raise HTTPException(status_code=404, detail='接口不存在')
 
-    # 阶段 3：新页面托管在 dist 时，产品图片仍来自旧 web/图片
+    # 阶段 3：新页面托管在 dist 时，产品图片与生成的合同仍来自旧 web/
     _images = LEGACY_WEB_DIR / '图片'
     if _images.is_dir():
         app.mount('/图片', StaticFiles(directory=_images), name='images')
+    _exports = LEGACY_WEB_DIR / '_生成合同'
+    if _exports.is_dir():
+        app.mount('/_生成合同', StaticFiles(directory=_exports), name='exports')
 
     if mount_static and Path(WEB_DIR).is_dir():
         app.mount('/', StaticFiles(directory=WEB_DIR, html=True), name='web')

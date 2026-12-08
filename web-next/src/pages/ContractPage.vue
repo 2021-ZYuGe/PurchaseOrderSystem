@@ -1,11 +1,779 @@
 <template>
-  <el-card>
-    <template #header><span>合同页（骨架）</span></template>
-    <el-alert
-      type="info"
-      :closable="false"
-      title="阶段 3 · 4.1 只搭布局与路由；六步表单与三条 Word 生成路按功能清单逐项迁入。"
-      show-icon
-    />
-  </el-card>
+  <div class="contract-page">
+    <el-card class="block">
+      <template #header><span class="step">{{ 1 }}</span>这次是哪种情况</template>
+      <div class="mode-row">
+        <div class="mode-opt" :class="{ active: mode === 'renew' }" @click="chooseMode('renew')">
+          <div class="mt">续签 / 到期重签 <span class="tag-old">老供应商</span></div>
+          <div class="md">以前签过（在档案里能搜到）→ 联系人、地址、电话、邮箱、公户信息全自动带回来，你只改日期</div>
+        </div>
+        <div class="mode-opt" :class="{ active: mode === 'new' }" @click="chooseMode('new')">
+          <div class="mt">首次签约 <span class="tag-new">新供应商</span></div>
+          <div class="md">第一次合作 → 把对方给的信息填一遍；生成后自动存进档案，下次续签就不用再问了</div>
+        </div>
+      </div>
+    </el-card>
+
+    <el-card v-if="mode === 'renew'" class="block">
+      <template #header><span class="step">{{ 2 }}</span>选供应商</template>
+      <div class="field">
+        <label>输入公司名搜索（支持模糊匹配）</label>
+        <el-select v-model="supName" filterable placeholder="如：深圳骐思创新电子科技有限公司" class="grow" @change="pickSup">
+          <el-option v-for="s in arch" :key="s.name" :label="s.name" :value="s.name" />
+        </el-select>
+        <div class="hint">档案里共 <b>{{ arch.length }}</b> 家历史供应商。搜不到说明以前没签过这类合同，切到「首次签约」手填即可。</div>
+      </div>
+      <el-alert
+        v-if="picked"
+        type="success"
+        :closable="false"
+        :title="'已带入 ' + picked.name + ' 的历史信息' + (picked.last_sign ? '（上次签约：' + picked.last_sign + '）' : '')"
+      >
+        <template #default>
+          <div v-if="picked.last_order_amount">最近合同金额 ¥{{ fmt(picked.last_order_amount) }}<span v-if="picked.last_order_date">（{{ picked.last_order_date }}）</span></div>
+          <div>请重点核对：账号、开户行、税率、金额、这次的签约日期。</div>
+          <div v-if="pickedTip.length" class="tip">{{ pickedTip }}</div>
+        </template>
+      </el-alert>
+    </el-card>
+
+    <el-card class="block">
+      <template #header><span class="step">{{ stepType }}</span>合同类型</template>
+      <div class="mode-row">
+        <div class="mode-opt" :class="{ active: type === 'batch' }" @click="chooseType('batch')">
+          <div class="mt">一次性发货（批采）</div>
+          <div class="md">货一次性发到我方仓库，适用于大批量采购；使用集采模式合同模板</div>
+        </div>
+        <div class="mode-opt" :class="{ active: type === 'dropship' }" @click="chooseType('dropship')">
+          <div class="mt">一件代发</div>
+          <div class="md">供应商按单直发给客户，按月结算</div>
+        </div>
+        <div class="mode-opt" :class="{ active: type === 'simple' }" @click="chooseType('simple')">
+          <div class="mt">单次简易版</div>
+          <div class="md">单次采购、一次结清，使用《产品订购协议》简易模板</div>
+        </div>
+      </div>
+      <div class="hint req-hint">{{ REQ_HINT[type] }}</div>
+    </el-card>
+
+    <el-card class="block">
+      <template #header><span class="step">{{ stepB }}</span>乙方（供应商）信息</template>
+      <div class="grid">
+        <div class="field full">
+          <label>公司全称 <span class="req">*</span></label>
+          <el-input v-model="b.name" placeholder="须与营业执照一致" />
+        </div>
+        <div class="field">
+          <label>统一社会信用代码 <span v-if="isReq('b_credit_code')" class="req">*</span></label>
+          <el-input v-model="b.credit_code" />
+        </div>
+        <div class="field">
+          <label>联系人 <span v-if="isReq('b_contact')" class="req">*</span></label>
+          <el-input v-model="b.contact" />
+        </div>
+        <div class="field">
+          <label>联系电话 <span v-if="isReq('b_tel')" class="req">*</span></label>
+          <el-input v-model="b.tel" />
+        </div>
+        <div class="field">
+          <label>联系邮箱 <span v-if="isReq('b_email')" class="req">*</span></label>
+          <el-input v-model="b.email" />
+        </div>
+        <div class="field">
+          <label>微信号</label>
+          <el-input v-model="b.wechat" />
+        </div>
+        <div class="field full">
+          <label>联系地址 <span class="req">*</span></label>
+          <el-input v-model="b.addr" placeholder="须能收寄快递" />
+        </div>
+        <div class="sec-title">收款账户（必须对公）</div>
+        <div class="field full">
+          <label>开户名称</label>
+          <el-input v-model="b.bank_name" placeholder="一般就是公司全称" />
+        </div>
+        <div class="field">
+          <label>对公账号 <span v-if="isReq('b_bank_account')" class="req">*</span></label>
+          <el-input v-model="b.bank_account" />
+        </div>
+        <div class="field">
+          <label>开户行 <span v-if="isReq('b_bank_open')" class="req">*</span></label>
+          <el-input v-model="b.bank_open" placeholder="精确到支行" />
+        </div>
+      </div>
+    </el-card>
+
+    <el-card class="block">
+      <template #header><span class="step">{{ stepA }}</span>甲方（我方）信息<span class="sub">　已预填默认信息，改动会自动记住</span></template>
+      <div class="grid">
+        <div class="field full">
+          <label>公司名称</label>
+          <el-select v-model="a.name" class="grow">
+            <el-option v-for="p in PARTY_A_LIST" :key="p.name" :label="p.name" :value="p.name" />
+          </el-select>
+        </div>
+        <div class="field">
+          <label>统一社会信用代码</label>
+          <el-input v-model="a.credit_code" readonly />
+        </div>
+        <div class="field">
+          <label>联系人</label>
+          <el-input v-model="a.contact" />
+        </div>
+        <div class="field">
+          <label>联系电话</label>
+          <el-input v-model="a.tel" />
+        </div>
+        <div class="field">
+          <label>联系邮箱</label>
+          <el-input v-model="a.email" />
+        </div>
+        <div class="field full">
+          <label>联系地址</label>
+          <el-input v-model="a.addr" />
+        </div>
+      </div>
+    </el-card>
+
+    <el-card class="block">
+      <template #header><span class="step">{{ stepTerms }}</span>签约与商务条款</template>
+      <div class="grid">
+        <div class="field">
+          <label>签约日期 <span class="req">*</span></label>
+          <el-date-picker v-model="form.s_date" type="date" value-format="YYYY-MM-DD" class="grow" />
+        </div>
+        <div v-if="type !== 'simple'" class="field">
+          <label>合同期限（年） <span class="req">*</span></label>
+          <el-input v-model="form.s_years" />
+        </div>
+        <div class="field">
+          <label>签署地</label>
+          <el-input v-model="form.s_place" />
+        </div>
+        <div v-if="type !== 'dropship'" class="field">
+          <label>本次订单总金额（元） <span class="req">*</span></label>
+          <el-input v-model="form.t_order_amount" placeholder="如：12500 或 12500.50" />
+          <div class="hint">续签选供应商后自动带入最近一份合同的金额，可修改。</div>
+        </div>
+
+        <div v-if="type !== 'dropship'" class="full">
+          <div class="sec-title">付款方式</div>
+          <div class="field narrow">
+            <label>预付款起订金额（元）</label>
+            <el-input v-model="form.t_pay_threshold" type="number" />
+            <div class="hint">订单总金额达到此金额，才可选择预付款方式。</div>
+          </div>
+          <div class="pay-modes">
+            <div class="pay-mode" :class="{ active: effectivePayMode === 'full' }" @click="choosePay('full')">全款</div>
+            <div class="pay-mode" :class="{ active: effectivePayMode === 'p30', disabled: belowThreshold }" @click="choosePay('p30')">预付款 30% · 尾款 70%</div>
+            <div class="pay-mode" :class="{ active: effectivePayMode === 'p50', disabled: belowThreshold }" @click="choosePay('p50')">预付款 50% · 尾款 50%</div>
+          </div>
+          <div class="hint">{{ payNote }}</div>
+        </div>
+
+        <div class="sec-title full">以下已按你的习惯预填，可临时改</div>
+        <div class="field">
+          <label>开票税率</label>
+          <el-input v-model="form.tax_rate" />
+        </div>
+        <div class="field">
+          <label>发票类型</label>
+          <el-select v-model="form.invoice_type" class="grow">
+            <el-option label="增值税专用发票" value="专票" />
+            <el-option label="增值税普通发票" value="普票" />
+          </el-select>
+        </div>
+        <div v-if="type === 'dropship'" class="field">
+          <label>开票期限（工作日）</label>
+          <el-input v-model="form.invoice_days" />
+        </div>
+        <div v-if="type === 'dropship'" class="field">
+          <label>付款期限（工作日）</label>
+          <el-input v-model="form.pay_days" />
+        </div>
+        <div v-if="type === 'dropship'" class="field">
+          <label>交货周期（自然日）</label>
+          <el-input v-model="form.delivery_days" />
+        </div>
+        <div v-if="type === 'dropship'" class="field">
+          <label>对账确认（工作日）</label>
+          <el-input v-model="form.reconcile_days" />
+        </div>
+        <div v-if="type === 'dropship'" class="field">
+          <label>无效发货占比上限（%）</label>
+          <el-input v-model="form.invalid_order_pct" />
+        </div>
+        <div class="field full">
+          <label>交货地址（附件2用）</label>
+          <el-input v-model="form.delivery_addr" placeholder="留空则保持模板原样" />
+        </div>
+      </div>
+    </el-card>
+
+    <el-card class="block">
+      <el-alert v-if="msg.text" :type="msg.cls === 'ok' ? 'success' : 'error'" :closable="false" :title="msg.text" show-icon />
+      <ul v-if="msg.todo.length" class="todo">
+        <li v-for="(t, i) in msg.todo" :key="i">{{ t.slice(0, 80) }}</li>
+      </ul>
+      <div class="actions">
+        <el-button :disabled="generating" @click="exportInfo">导出信息收集表（发给对方填）</el-button>
+        <el-button :disabled="generating" @click="saveOnly">仅存入档案</el-button>
+        <el-button type="primary" :loading="generating" @click="generate">生成合同 Word</el-button>
+      </div>
+      <div class="hint right">生成后请务必打开核对：公司名、账号、税额、金额、日期这几项。</div>
+    </el-card>
+  </div>
 </template>
+
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+
+import {
+  fetchArchive,
+  fetchExpiry,
+  makeContract,
+  makeInfoSheet,
+  saveSupplier,
+  type ArchiveSupplier,
+  type ExpiryData,
+  type ExpiryItem,
+} from '../api/client'
+import { todayCN } from '../order/date'
+import { PARTY_A_CODES, PARTY_A_DEFAULT, PARTY_A_LIST, PARTY_A_INFO_DEFAULT } from '../order/party'
+
+type Mode = '' | 'renew' | 'new'
+type Type = 'batch' | 'dropship' | 'simple'
+
+const mode = ref<Mode>('')
+const type = ref<Type>('batch')
+const arch = ref<ArchiveSupplier[]>([])
+const supName = ref('')
+const picked = ref<ArchiveSupplier | null>(null)
+const pickedTip = ref('')
+const expiryMap = ref<Record<string, ExpiryItem>>({})
+const generating = ref(false)
+const msg = reactive<{ cls: 'ok' | 'err' | ''; text: string; todo: string[] }>({ cls: '', text: '', todo: [] })
+
+const b = reactive({
+  name: '', credit_code: '', contact: '', tel: '', email: '', wechat: '', addr: '',
+  bank_name: '', bank_account: '', bank_open: '',
+})
+const a = reactive({
+  name: PARTY_A_DEFAULT,
+  credit_code: PARTY_A_CODES[PARTY_A_DEFAULT],
+  contact: PARTY_A_INFO_DEFAULT.contact,
+  tel: PARTY_A_INFO_DEFAULT.tel,
+  email: PARTY_A_INFO_DEFAULT.email,
+  addr: PARTY_A_LIST[0].addr,
+})
+const loadThreshold = (): number => {
+  const v = parseFloat(localStorage.getItem('payThreshold') || '')
+  return Number.isFinite(v) && v >= 0 ? v : 70000
+}
+const form = reactive({
+  s_date: todayCN(),
+  s_years: '1',
+  s_place: '广州市天河区',
+  t_order_amount: '',
+  t_pay_threshold: String(loadThreshold()),
+  tax_rate: '13%',
+  invoice_type: '专票',
+  invoice_days: '15',
+  pay_days: '15',
+  delivery_days: '10',
+  reconcile_days: '2',
+  invalid_order_pct: '10',
+  delivery_addr: '',
+})
+const payMode = ref<'full' | 'p30' | 'p50'>('full')
+
+const REQUIRED: Record<Type, [string, string][]> = {
+  batch: [
+    ['b_name', '公司全称'], ['b_credit_code', '统一社会信用代码'], ['b_contact', '联系人'],
+    ['b_tel', '联系电话'], ['b_email', '联系邮箱'], ['b_addr', '联系地址'],
+    ['b_bank_name', '开户名称'], ['b_bank_account', '对公账号'], ['b_bank_open', '开户行'],
+    ['s_date', '签约日期'], ['s_years', '合同期限（年）'], ['t_order_amount', '本次订单总金额'],
+  ],
+  simple: [
+    ['b_name', '公司全称'], ['b_contact', '联系人'], ['b_tel', '联系电话'], ['b_email', '联系邮箱'],
+    ['b_addr', '联系地址'], ['b_bank_name', '开户名称'], ['b_bank_account', '开户账号'], ['b_bank_open', '开户行'],
+    ['s_date', '签约日期'], ['t_order_amount', '本次订单总金额'],
+  ],
+  dropship: [
+    ['b_name', '公司全称'], ['b_addr', '联系地址'], ['b_bank_account', '对公账号'],
+    ['b_bank_open', '开户行'], ['s_date', '签约日期'],
+  ],
+}
+const REQ_HINT: Record<Type, string> = {
+  batch: '批采必填（对应模板黄色高亮）：公司全称、信用代码、联系人、电话、邮箱、地址、开户名称、对公账号、开户行、订单总金额、合同期限。',
+  simple: '简易版必填（对应模板黄色高亮）：公司全称、联系人、电话、邮箱、地址、开户名称、开户账号、开户行、订单总金额。',
+  dropship: '一件代发必填：公司全称、联系地址、对公账号、开户行、签约日期。',
+}
+
+const stepType = computed(() => (mode.value === 'renew' ? 3 : 2))
+const stepB = computed(() => (mode.value === 'renew' ? 4 : 3))
+const stepA = computed(() => stepB.value + 1)
+const stepTerms = computed(() => stepB.value + 2)
+
+const payThreshold = computed(() => {
+  const n = parseFloat(String(form.t_pay_threshold || ''))
+  return Number.isFinite(n) && n >= 0 ? n : 0
+})
+const orderAmount = computed(() => parseFloat(String(form.t_order_amount || '').replace(/,/g, '')) || 0)
+const belowThreshold = computed(() => !orderAmount.value || orderAmount.value < payThreshold.value)
+const effectivePayMode = computed(() => (type.value === 'dropship' || belowThreshold.value ? 'full' : payMode.value))
+const payNote = computed(() => {
+  if (type.value === 'dropship') return ''
+  if (!orderAmount.value) return '先填写本次订单总金额，再选择付款方式。'
+  if (belowThreshold.value) {
+    return `订单总金额 ${fmt0(orderAmount.value)} 元 ＜ ${fmt0(payThreshold.value)} 元，只能全款。`
+  }
+  return `订单总金额 ${fmt0(orderAmount.value)} 元 ≥ ${fmt0(payThreshold.value)} 元，可选择预付款方式。`
+})
+
+const fmt = (n: number) => n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const fmt0 = (n: number) => n.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
+
+function isReq(key: string): boolean {
+  return (REQUIRED[type.value] || []).some(([k]) => k === key)
+}
+
+function chooseMode(m: Mode) {
+  mode.value = m
+  if (m === 'new') {
+    picked.value = null
+    pickedTip.value = ''
+    clearB()
+  }
+}
+
+function chooseType(t: Type) {
+  type.value = t
+  if (t === 'dropship') payMode.value = 'full'
+}
+
+function choosePay(p: 'full' | 'p30' | 'p50') {
+  if (p !== 'full' && belowThreshold.value) return
+  payMode.value = p
+}
+
+watch(belowThreshold, (below) => {
+  if (below) payMode.value = 'full'
+})
+watch(() => a.name, (name) => {
+  a.credit_code = PARTY_A_CODES[name] || ''
+})
+watch(a, () => {
+  localStorage.setItem('partyA_v2', JSON.stringify(a))
+}, { deep: true })
+watch(() => form.t_pay_threshold, () => {
+  const n = parseFloat(String(form.t_pay_threshold || ''))
+  const v = Number.isFinite(n) && n >= 0 ? n : 0
+  localStorage.setItem('payThreshold', String(v))
+})
+watch(() => b.name, (name) => {
+  if (!b.bank_name.trim()) b.bank_name = name
+})
+
+function fillB(s: ArchiveSupplier) {
+  b.name = s.name || ''
+  b.credit_code = s.credit_code || ''
+  b.contact = s.contact || ''
+  b.tel = s.tel || ''
+  b.email = s.email || ''
+  b.wechat = s.wechat || ''
+  b.addr = s.addr || ''
+  b.bank_name = s.bank_name || s.name || ''
+  b.bank_account = s.bank_account || ''
+  b.bank_open = s.bank_open || ''
+  form.t_order_amount = s.last_order_amount ? String(s.last_order_amount) : ''
+}
+
+function clearB() {
+  Object.assign(b, {
+    name: '', credit_code: '', contact: '', tel: '', email: '', wechat: '', addr: '',
+    bank_name: '', bank_account: '', bank_open: '',
+  })
+  form.t_order_amount = ''
+}
+
+function pickSup(name: string) {
+  const hit = arch.value.find((s) => s.name === name)
+  if (!hit) return
+  picked.value = hit
+  fillB(hit)
+  const ex = expiryMap.value[hit.name]
+  if (ex && ex.到期日) {
+    const dl = ex.剩余天数
+    const txt = dl == null ? '' : dl < 0 ? `已过期 ${-dl} 天` : `剩 ${dl} 天`
+    pickedTip.value = `当前合同：${ex.起始日 ? ex.起始日 + ' 至 ' : '至 '}${ex.到期日}（${txt}）${dl != null && dl <= 30 ? '，建议按续签办理' : ''}`
+  } else {
+    pickedTip.value = ''
+  }
+}
+
+function collectPayload() {
+  return {
+    contract_type: type.value,
+    remember: mode.value === 'new',
+    party_a: { ...a },
+    party_b: { ...b },
+    sign: { date: form.s_date, years: form.s_years, place: form.s_place },
+    terms: {
+      tax_rate: form.tax_rate,
+      invoice_type: form.invoice_type,
+      invoice_days: form.invoice_days,
+      pay_days: form.pay_days,
+      delivery_days: form.delivery_days,
+      reconcile_days: form.reconcile_days,
+      invalid_order_pct: form.invalid_order_pct,
+      delivery_addr: form.delivery_addr,
+      order_amount: String(form.t_order_amount || '').replace(/,/g, '').trim(),
+      pay_mode: effectivePayMode.value,
+    },
+  }
+}
+
+function fieldValue(key: string): string {
+  if (key.startsWith('b_')) return String((b as Record<string, string>)[key.slice(2)] || '')
+  return String((form as Record<string, string>)[key] || '')
+}
+
+function validate(): boolean {
+  if (!b.bank_name.trim() && b.name.trim()) b.bank_name = b.name.trim()
+  const missing = (REQUIRED[type.value] || [])
+    .filter(([k]) => !fieldValue(k).trim())
+    .map(([, label]) => label)
+  if (missing.length) {
+    msg.cls = 'err'
+    msg.text = '以下必填项还没填（对应模板里的黄色高亮）：' + missing.join('、')
+    msg.todo = []
+    return false
+  }
+  if (type.value !== 'dropship') {
+    const raw = String(form.t_order_amount || '').replace(/,/g, '').trim()
+    if (!/^\d+(\.\d{1,2})?$/.test(raw) || parseFloat(raw) <= 0) {
+      msg.cls = 'err'
+      msg.text = '本次订单总金额请填数字，例如 12500 或 12500.50。'
+      msg.todo = []
+      return false
+    }
+  }
+  if (type.value === 'batch' && !/^[1-9]\d*$/.test(String(form.s_years || '').trim())) {
+    msg.cls = 'err'
+    msg.text = '合同期限请填正整数年数，例如 1。'
+    msg.todo = []
+    return false
+  }
+  const numFields: [string, string][] = [['t_delivery_days', '交货周期']]
+  if (type.value === 'dropship') numFields.push(['t_invoice_days', '开票期限'], ['t_pay_days', '付款期限'])
+  const numValues: Record<string, string> = {
+    t_delivery_days: String(form.delivery_days || ''),
+    t_invoice_days: String(form.invoice_days || ''),
+    t_pay_days: String(form.pay_days || ''),
+  }
+  for (const [key, label] of numFields) {
+    if (!/^\d+$/.test(numValues[key].trim())) {
+      msg.cls = 'err'
+      msg.text = label + '请填数字。'
+      msg.todo = []
+      return false
+    }
+  }
+  return true
+}
+
+async function generate() {
+  msg.cls = ''
+  msg.text = ''
+  msg.todo = []
+  if (!mode.value) {
+    msg.cls = 'err'
+    msg.text = '先在第 1 步选一下：这次是「续签 / 到期重签」还是「首次签约」。'
+    return
+  }
+  if (!validate()) return
+  generating.value = true
+  try {
+    const r = await makeContract(collectPayload())
+    if (!r.ok) {
+      msg.cls = 'err'
+      msg.text = '生成失败：' + (r.error || '未知错误')
+      return
+    }
+    msg.cls = 'ok'
+    msg.text = `已生成 ${r.name || ''}，正在下载…请打开核对：公司名 / 账号 / 开户行 / 税率 / 金额 / 日期。`
+    msg.todo = r.todo || []
+    if (mode.value === 'new') msg.text += ' 这家供应商的信息已自动存入档案，下次续签直接搜名字就能带出来。'
+    setTimeout(() => {
+      if (r.url) location.href = r.url
+    }, 600)
+  } catch (e) {
+    msg.cls = 'err'
+    msg.text = '连接服务失败：' + (e as Error).message
+  } finally {
+    generating.value = false
+  }
+}
+
+async function exportInfo() {
+  msg.cls = ''
+  msg.text = ''
+  msg.todo = []
+  if (!b.name.trim()) {
+    msg.cls = 'err'
+    msg.text = '先填一下乙方公司名，收集表上会带上名字。'
+    return
+  }
+  const r = await makeInfoSheet(collectPayload())
+  if (!r.ok) {
+    msg.cls = 'err'
+    msg.text = '失败：' + (r.error || '')
+    return
+  }
+  msg.cls = 'ok'
+  msg.text = `${r.name || ''} 已生成，正在下载。直接微信发给对方，让他照着填回来。`
+  setTimeout(() => {
+    if (r.url) location.href = r.url
+  }, 600)
+}
+
+async function saveOnly() {
+  msg.cls = ''
+  msg.text = ''
+  msg.todo = []
+  if (!b.name.trim()) {
+    msg.cls = 'err'
+    msg.text = '公司名不能为空。'
+    return
+  }
+  const r = await saveSupplier({ ...b })
+  msg.cls = r.ok ? 'ok' : 'err'
+  msg.text = r.ok ? '已存入档案。下次在「续签」里搜名字就能自动带出来。' : '保存失败'
+  if (r.ok) await loadArchive()
+}
+
+async function loadArchive() {
+  try {
+    const j = await fetchArchive()
+    if (!j.ok) return
+    arch.value = j.data.suppliers || []
+    const pa = (j.data.party_a || {}) as Record<string, string>
+    const saved = JSON.parse(localStorage.getItem('partyA_v2') || '{}') as Record<string, string>
+    ;(['name', 'credit_code', 'contact', 'tel', 'email', 'addr'] as const).forEach((k) => {
+      const v = String(saved[k] || pa[k] || '').trim()
+      if (v) (a as Record<string, string>)[k] = v
+    })
+    if (!a.name) a.name = PARTY_A_DEFAULT
+    a.credit_code = PARTY_A_CODES[a.name] || a.credit_code
+  } catch {
+    /* 档案读不到就不带 */
+  }
+}
+
+onMounted(async () => {
+  await loadArchive()
+  try {
+    const j = await fetchExpiry()
+    if (j.ok) {
+      const map: Record<string, ExpiryItem> = {}
+      ;(j.data.items || []).forEach((it) => (map[it.供应商] = it))
+      expiryMap.value = map
+    }
+  } catch {
+    /* 到期数据读不到就不提示 */
+  }
+})
+</script>
+
+<style scoped>
+.contract-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.block :deep(.el-card__header) {
+  font-weight: 600;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #1a5fb4;
+  color: #fff;
+  font-size: 12px;
+}
+
+.sub {
+  font-size: 12px;
+  color: #8a94a3;
+  font-weight: 400;
+}
+
+.mode-row {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.mode-opt {
+  flex: 1;
+  min-width: 260px;
+  border: 2px solid #d5dbe3;
+  border-radius: 10px;
+  padding: 14px 18px;
+  cursor: pointer;
+}
+
+.mode-opt:hover {
+  border-color: #7fabdc;
+}
+
+.mode-opt.active {
+  border-color: #1a5fb4;
+  background: #eef4fc;
+}
+
+.mode-opt .mt {
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+
+.mode-opt .md {
+  font-size: 12px;
+  color: #8a94a3;
+  line-height: 1.5;
+}
+
+.tag-new {
+  background: #e53935;
+  color: #fff;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  margin-left: 6px;
+}
+
+.tag-old {
+  background: #1e8e3e;
+  color: #fff;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 9px;
+  margin-left: 6px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px 16px;
+}
+
+.grid .full {
+  grid-column: 1 / -1;
+}
+
+.field label {
+  display: block;
+  font-size: 12px;
+  color: #5f6b7a;
+  margin-bottom: 5px;
+}
+
+.req {
+  color: #e53935;
+  font-weight: 700;
+}
+
+.grow {
+  width: 100%;
+}
+
+.narrow {
+  max-width: 320px;
+}
+
+.hint {
+  font-size: 12px;
+  color: #8a94a3;
+  margin-top: 6px;
+  line-height: 1.6;
+}
+
+.req-hint {
+  color: #b7791f;
+  margin-top: 10px;
+}
+
+.sec-title {
+  font-size: 13px;
+  color: #8a94a3;
+  border-top: 1px dashed #e2e8f0;
+  padding-top: 12px;
+  margin: 6px 0;
+}
+
+.pay-modes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+
+.pay-mode {
+  padding: 8px 14px;
+  border: 1px solid #d5dbe3;
+  border-radius: 7px;
+  font-size: 13px;
+  cursor: pointer;
+  color: #3c4858;
+}
+
+.pay-mode:hover {
+  border-color: #7fabdc;
+}
+
+.pay-mode.active {
+  border-color: #1a5fb4;
+  background: #eef4fc;
+  color: #1a5fb4;
+  font-weight: 600;
+}
+
+.pay-mode.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.todo {
+  margin: 8px 0 0 18px;
+  color: #b7791f;
+  font-size: 13px;
+}
+
+.right {
+  text-align: right;
+}
+
+.tip {
+  margin-top: 6px;
+  font-weight: 600;
+}
+</style>
