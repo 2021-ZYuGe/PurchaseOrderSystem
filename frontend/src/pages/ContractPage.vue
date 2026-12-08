@@ -639,13 +639,9 @@ onMounted(async () => {
 .contract-page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   max-width: 1180px;
   margin: 0 auto;
-}
-
-.block :deep(.el-card__header) {
-  font-weight: 600;
 }
 
 .step {
@@ -656,14 +652,14 @@ onMounted(async () => {
   height: 22px;
   margin-right: 8px;
   border-radius: 50%;
-  background: #1a5fb4;
+  background: var(--brand);
   color: #fff;
   font-size: 12px;
 }
 
 .sub {
   font-size: 12px;
-  color: #8a94a3;
+  color: var(--text-subtle);
   font-weight: 400;
 }
 
@@ -673,22 +669,44 @@ onMounted(async () => {
   flex-wrap: wrap;
 }
 
+/* 单选卡片：左侧圆点 + 选中描边，和下单页的 el-radio-button 读起来是同一套语言 */
 .mode-opt {
+  position: relative;
   flex: 1;
   min-width: 260px;
-  border: 2px solid #d5dbe3;
-  border-radius: 10px;
-  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px 14px 46px;
   cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.mode-opt::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--text-subtle);
+  border-radius: 50%;
+  background: var(--surface);
 }
 
 .mode-opt:hover {
-  border-color: #7fabdc;
+  border-color: var(--brand);
 }
 
 .mode-opt.active {
-  border-color: #1a5fb4;
-  background: #eef4fc;
+  border-color: var(--brand);
+  background: var(--brand-tint);
+}
+
+.mode-opt.active::before {
+  border-color: var(--brand);
+  background: var(--brand);
+  /* 选中用内环表示，不加粗 border：原来 border-width 4px 会把圆点撑大一圈，顶到文字上 */
+  box-shadow: inset 0 0 0 3px var(--surface);
 }
 
 .mode-opt .mt {
@@ -699,12 +717,12 @@ onMounted(async () => {
 
 .mode-opt .md {
   font-size: 12px;
-  color: #8a94a3;
+  color: var(--text-subtle);
   line-height: 1.5;
 }
 
 .tag-new {
-  background: #e53935;
+  background: var(--danger);
   color: #fff;
   font-size: 11px;
   padding: 1px 7px;
@@ -713,7 +731,7 @@ onMounted(async () => {
 }
 
 .tag-old {
-  background: #1e8e3e;
+  background: var(--success);
   color: #fff;
   font-size: 11px;
   padding: 1px 7px;
@@ -721,25 +739,41 @@ onMounted(async () => {
   margin-left: 6px;
 }
 
+/* 表单：label 左 / 输入框 右两列对齐；原来 label 堆在输入框上方，字段高度参差 */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px 24px;
 }
 
 .grid .full {
   grid-column: 1 / -1;
 }
 
+.field {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.field.full {
+  max-width: 720px;
+}
+
 .field label {
-  display: block;
   font-size: 12px;
-  color: #5f6b7a;
-  margin-bottom: 5px;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.field .hint {
+  grid-column: 2;
+  margin-top: 0;
 }
 
 .req {
-  color: #e53935;
+  color: var(--danger);
   font-weight: 700;
 }
 
@@ -748,25 +782,26 @@ onMounted(async () => {
 }
 
 .narrow {
-  max-width: 320px;
+  max-width: 460px;
 }
 
 .hint {
   font-size: 12px;
-  color: #8a94a3;
+  color: var(--text-subtle);
   margin-top: 6px;
   line-height: 1.6;
 }
 
 .req-hint {
-  color: #b7791f;
+  color: var(--warning);
   margin-top: 10px;
 }
 
 .sec-title {
+  grid-column: 1 / -1;
   font-size: 13px;
-  color: #8a94a3;
-  border-top: 1px dashed #e2e8f0;
+  color: var(--text-muted);
+  border-top: 1px dashed var(--border);
   padding-top: 12px;
   margin: 6px 0;
 }
@@ -779,23 +814,43 @@ onMounted(async () => {
 }
 
 .pay-mode {
-  padding: 8px 14px;
-  border: 1px solid #d5dbe3;
-  border-radius: 7px;
+  position: relative;
+  padding: 8px 14px 8px 38px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   font-size: 13px;
   cursor: pointer;
-  color: #3c4858;
+  color: var(--text);
+}
+
+.pay-mode::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border: 1px solid var(--text-subtle);
+  border-radius: 50%;
+  background: var(--surface);
 }
 
 .pay-mode:hover {
-  border-color: #7fabdc;
+  border-color: var(--brand);
 }
 
 .pay-mode.active {
-  border-color: #1a5fb4;
-  background: #eef4fc;
-  color: #1a5fb4;
+  border-color: var(--brand);
+  background: var(--brand-tint);
+  color: var(--brand);
   font-weight: 600;
+}
+
+.pay-mode.active::before {
+  border-color: var(--brand);
+  background: var(--brand);
+  box-shadow: inset 0 0 0 3px var(--surface);
 }
 
 .pay-mode.disabled {
@@ -813,7 +868,7 @@ onMounted(async () => {
 
 .todo {
   margin: 8px 0 0 18px;
-  color: #b7791f;
+  color: var(--warning);
   font-size: 13px;
 }
 

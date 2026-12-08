@@ -1,11 +1,11 @@
 <template>
   <div class="order-page">
-    <div class="expiry-head">
-      <el-button @click="expiryOpen = true">
+    <teleport to="#expiry-slot">
+      <el-button class="expiry-btn" @click="expiryOpen = true">
         合同到期<span v-if="badgeCount" class="badge">{{ badgeCount > 99 ? '99+' : badgeCount }}</span>
       </el-button>
-    </div>
-    <el-alert v-if="bannerText" :type="bannerUrgent ? 'error' : 'warning'" :closable="false" class="expiry-banner">
+    </teleport>
+    <el-alert v-if="bannerText" :type="bannerUrgent ? 'error' : 'warning'" :closable="false" show-icon class="expiry-banner">
       <div class="banner-row">
         <span>{{ bannerText }}</span>
         <el-button size="small" @click="expiryOpen = true">查看并处理</el-button>
@@ -52,7 +52,7 @@
         <div v-if="supplier" class="picked">
           <b>{{ supplier.name }}</b>
           <span class="tag">产品 {{ supplier.product_count }} 个</span>
-          <div class="hint">{{ supplier.phone ? '📞 ' + supplier.phone : '' }}</div>
+          <div v-if="supplier.phone" class="hint"><el-icon><Phone /></el-icon>{{ supplier.phone }}</div>
         </div>
       </div>
     </el-card>
@@ -134,7 +134,7 @@
           <template #default="{ row }">
             <b>{{ row.name }}</b>
             <div v-if="row.history.length" class="hint">历史价: {{ row.history.slice(0, 3).map((v: number) => '¥' + v).join(' / ') }}</div>
-            <div v-if="row.images.length > 1" class="hint">共 {{ row.images.length }} 张图，点右上角 ⇄ 切换</div>
+            <div v-if="row.images.length > 1" class="hint">共 {{ row.images.length }} 张图，点右上角按钮切换</div>
           </template>
         </el-table-column>
         <el-table-column label="商品图片" width="96">
@@ -142,12 +142,12 @@
             <div class="thumb-wrap">
               <img v-if="row.image" :src="imgSrc(row.image)" class="thumb" @click="preview(row.image)" />
               <div v-else class="thumb noimg">无图</div>
-              <button v-if="row.images.length > 1" class="img-switch" title="切换图片" @click="cycleImg(row.key)">⇄</button>
+              <button v-if="row.images.length > 1" class="img-switch" title="切换图片" @click="cycleImg(row.key)"><el-icon><Switch /></el-icon></button>
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="规格" width="140">
-          <template #default="{ row }"><span class="hint">{{ row.spec || '—' }}</span></template>
+        <el-table-column label="规格" width="170">
+          <template #default="{ row }"><span class="hint spec" :title="row.spec || ''">{{ row.spec || '—' }}</span></template>
         </el-table-column>
         <el-table-column label="单价（元）" width="120">
           <template #default="{ row }"><el-input v-model="row.price" type="number" step="0.01" min="0" placeholder="0.00" /></template>
@@ -155,14 +155,14 @@
         <el-table-column label="数量" width="100">
           <template #default="{ row }"><el-input v-model="row.qty" type="number" step="1" min="0" placeholder="0" /></template>
         </el-table-column>
-        <el-table-column label="总金额" width="120">
+        <el-table-column label="总金额" width="120" align="right">
           <template #default="{ row }"><span class="amt">{{ amount(row) ? fmt(amount(row)) : '—' }}</span></template>
         </el-table-column>
         <el-table-column label="备注" min-width="200">
           <template #default="{ row }"><el-input v-model="row.remark" :placeholder="DEFAULT_REMARK" /></template>
         </el-table-column>
         <el-table-column width="56">
-          <template #default="{ $index }"><el-button link type="danger" @click="removeItem($index)">✕</el-button></template>
+          <template #default="{ $index }"><el-button link type="danger" title="删除这一行" @click="removeItem($index)"><el-icon><Close /></el-icon></el-button></template>
         </el-table-column>
       </el-table>
     </el-card>
@@ -179,7 +179,7 @@
         <el-radio-button value="p30" :disabled="belowThreshold">30% 预付 + 70% 尾款</el-radio-button>
         <el-radio-button value="p50" :disabled="belowThreshold">50% 预付 + 50% 尾款</el-radio-button>
       </el-radio-group>
-      <el-alert v-if="items.length" :type="belowThreshold ? 'warning' : 'info'" :closable="false" :title="payNote" show-icon />
+      <el-alert v-if="payNote" :type="belowThreshold ? 'warning' : 'info'" :closable="false" :title="payNote" show-icon />
     </el-card>
 
     <el-card v-if="items.length" class="block">
@@ -213,7 +213,7 @@
       <div class="row actions">
         <el-button type="primary" :loading="exporting" @click="exportDoc">导出订购清单（日常下单）</el-button>
         <el-button :loading="exportingMain" @click="exportMain">导出主体合同（需签时用）</el-button>
-        <el-button @click="clearAll">清空重来</el-button>
+        <el-button link type="danger" @click="clearAll">清空重来</el-button>
       </div>
     </el-card>
 
@@ -226,6 +226,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Close, Phone, Switch } from '@element-plus/icons-vue'
 
 import {
   fetchContractStatus,
@@ -233,6 +234,7 @@ import {
   fetchProductCount,
   fetchSuppliers,
   fetchSyncStatus,
+  fetchSystemInfo,
   postJson,
   searchProducts,
   type ExpiryData,
@@ -310,8 +312,9 @@ const previewSrc = ref('')
 const exporting = ref(false)
 const exportingMain = ref(false)
 
-// 草稿：刷新 / 关页再开都不丢已填内容（旧页刷新会丢产品行，这是 4.5 的新要求）
+// 草稿：刷新 / 一键更新后恢复已填内容；系统重新启动后从空白开始（清掉草稿）
 const DRAFT_KEY = 'orderDraft_v1'
+const BOOT_KEY = 'orderBootId'
 const draftReady = ref(false)
 
 function saveDraft() {
@@ -379,6 +382,20 @@ function restoreDraft(list: Supplier[]): boolean {
   return restored
 }
 
+// 后端每个进程有自己的 boot_id：与本机记录不同 = 系统重新启动，而不是刷新 / 一键更新
+async function sameRunAsBefore(): Promise<boolean> {
+  try {
+    const info = await fetchSystemInfo()
+    const id = info.boot_id || ''
+    if (!id) return true
+    const same = localStorage.getItem(BOOT_KEY) === id
+    localStorage.setItem(BOOT_KEY, id)
+    return same
+  } catch {
+    return true // 判断不了就保留草稿，避免误清
+  }
+}
+
 watch(
   [supplierName, items, pay, partyAName, partyAInfo, deliveryAddr, exported],
   saveDraft,
@@ -422,7 +439,7 @@ const bannerText = computed(() => {
   if (c.d7) parts.push(`${c.d7} 家 1 周内到期`)
   if (c.d30) parts.push(`${c.d30} 家 1 个月内到期`)
   if (c.d90) parts.push(`${c.d90} 家 3 个月内到期`)
-  return `⏰ 合同到期：${parts.join(' · ')}（共 ${d.total} 家供应商，数据截至 ${d.today}）`
+  return `合同到期：${parts.join(' · ')}（共 ${d.total} 家供应商，数据截至 ${d.today}）`
 })
 
 async function loadExpiry() {
@@ -460,7 +477,7 @@ const contractTitle = computed(() => {
   if (!supplier.value) return ''
   const count = supplier.value.contract_count || supplier.value.history_count || 0
   const main = supplier.value.main_contract_date
-  if (main) return `✓ 已有主合同 · 共 ${count} 份历史合同`
+  if (main) return `已有主合同 · 共 ${count} 份历史合同`
   if (count) return `有 ${count} 份历史合同，但未识别到主合同日期`
   return '该供应商走月结模式（无框架合同）'
 })
@@ -816,8 +833,18 @@ onMounted(async () => {
     const res = await fetchSuppliers(200)
     suppliers.value = res.items || []
     supplierOptions.value = companySuppliers(suppliers.value).slice(0, 12)
-    const restored = restoreDraft(suppliers.value)
-    if (!restored) {
+    // 系统重新启动：供应商、产品行、草稿一律从空白开始；刷新 / 一键更新才恢复草稿
+    const sameRun = await sameRunAsBefore()
+    if (!sameRun) {
+      try {
+        localStorage.removeItem(DRAFT_KEY)
+        sessionStorage.removeItem('lastSupplier')
+      } catch {
+        /* 存储不可用就跳过 */
+      }
+    }
+    const restored = sameRun && restoreDraft(suppliers.value)
+    if (sameRun && !restored) {
       const last = sessionStorage.getItem('lastSupplier') || ''
       if (last && suppliers.value.some((s) => s.name === last)) {
         supplierName.value = last
@@ -855,7 +882,7 @@ onUnmounted(() => {
 .order-page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   max-width: 1180px;
   margin: 0 auto;
 }
@@ -868,7 +895,7 @@ onUnmounted(() => {
   height: 22px;
   margin-right: 8px;
   border-radius: 50%;
-  background: #1f3a5f;
+  background: var(--brand);
   color: #fff;
   font-size: 12px;
 }
@@ -893,14 +920,19 @@ onUnmounted(() => {
 }
 
 .hint {
-  color: #8a94a6;
+  color: var(--text-subtle);
   font-size: 12px;
 }
 
+.hint .el-icon {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
 .picked {
-  background: #eef4fc;
+  background: var(--brand-tint);
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   min-width: 220px;
 }
 
@@ -908,13 +940,22 @@ onUnmounted(() => {
   margin-left: 8px;
   padding: 1px 8px;
   border-radius: 10px;
-  background: #e3ecf8;
-  color: #2b5a90;
+  background: var(--surface);
+  color: var(--brand);
   font-size: 12px;
 }
 
 .items {
   margin-top: 6px;
+}
+
+/* 规格列压到 2 行：原来折 4 行把行高撑爆；完整内容鼠标悬停可见 */
+.spec {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.5;
 }
 
 .thumb-wrap {
@@ -927,16 +968,16 @@ onUnmounted(() => {
   width: 64px;
   height: 64px;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: zoom-in;
-  background: #f5f7fa;
+  background: var(--surface-sunken);
 }
 
 .noimg {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #c0c8d2;
+  color: var(--text-subtle);
   font-size: 10px;
 }
 
@@ -944,11 +985,14 @@ onUnmounted(() => {
   position: absolute;
   right: -6px;
   top: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 20px;
   height: 20px;
   border: none;
   border-radius: 50%;
-  background: #1f3a5f;
+  background: var(--brand);
   color: #fff;
   font-size: 11px;
   cursor: pointer;
@@ -956,6 +1000,7 @@ onUnmounted(() => {
 
 .amt {
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .pay-modes {
@@ -968,11 +1013,12 @@ onUnmounted(() => {
 
 .total {
   font-size: 20px;
-  color: #c0392b;
+  color: var(--danger);
+  font-variant-numeric: tabular-nums;
 }
 
 .pay-detail {
-  color: #3a4a5c;
+  color: var(--text-muted);
   margin-bottom: 8px;
 }
 
@@ -988,9 +1034,19 @@ onUnmounted(() => {
   margin-top: 16px;
 }
 
-.expiry-head {
-  display: flex;
-  justify-content: flex-end;
+/* 按钮本体 teleport 到顶栏（见 App.vue 的 #expiry-slot），深底上要用浅色 */
+.expiry-btn {
+  height: 32px;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+.expiry-btn:hover,
+.expiry-btn:focus {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #fff;
+  color: #fff;
 }
 
 .badge {
@@ -1002,7 +1058,7 @@ onUnmounted(() => {
   padding: 0 5px;
   margin-left: 6px;
   border-radius: 9px;
-  background: #e53935;
+  background: var(--danger);
   color: #fff;
   font-size: 11px;
 }
@@ -1028,7 +1084,7 @@ onUnmounted(() => {
 }
 
 .contract-card.tone-blue {
-  background: #eef4fc;
+  background: var(--brand-tint);
 }
 
 mark {
@@ -1046,7 +1102,7 @@ mark {
 }
 
 .cb-sub {
-  color: #5f6b7a;
+  color: var(--text-muted);
   font-size: 12px;
 }
 
@@ -1054,8 +1110,8 @@ mark {
   margin-left: 6px;
   padding: 1px 8px;
   border-radius: 9px;
-  background: #eef4fc;
-  color: #1a5fb4;
+  background: var(--surface);
+  color: var(--brand);
   font-size: 11px;
 }
 
@@ -1065,6 +1121,6 @@ mark {
 }
 
 .warn-text {
-  color: #8a5a00;
+  color: var(--warning);
 }
 </style>

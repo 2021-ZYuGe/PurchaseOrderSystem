@@ -232,7 +232,7 @@ watch(
 <style scoped>
 .exp-sub {
   font-size: 12px;
-  color: #8a94a3;
+  color: var(--text-subtle);
   line-height: 1.7;
   margin-bottom: 10px;
 }
@@ -242,7 +242,7 @@ watch(
   gap: 12px;
   align-items: center;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
 .search {
@@ -251,41 +251,55 @@ watch(
 
 .hint {
   font-size: 12px;
-  color: #8a94a3;
+  color: var(--text-subtle);
 }
 
 .exp-tabs {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
+/* 分档 tab：加大点击区，数字做成胶囊；原来「全部 155」和「已过期 42」权重相同 */
 .exp-tab {
-  border: 1px solid #d5dbe3;
-  background: #fff;
-  border-radius: 16px;
-  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 18px;
+  padding: 6px 10px 6px 14px;
   font-size: 13px;
   cursor: pointer;
-  color: #3c4858;
+  color: var(--text);
+}
+
+.exp-tab:hover {
+  border-color: var(--brand);
 }
 
 .exp-tab.active {
-  border-color: #1a5fb4;
-  background: #eef4fc;
-  color: #1a5fb4;
+  border-color: var(--brand);
+  background: var(--brand-tint);
+  color: var(--brand);
   font-weight: 600;
 }
 
 .exp-tab .n {
-  margin-left: 6px;
-  color: #8a94a3;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
   font-size: 12px;
+  font-weight: 600;
+  text-align: center;
 }
 
 .exp-tab.active .n {
-  color: #1a5fb4;
+  background: var(--brand);
+  color: #fff;
 }
 
 .sup {
@@ -302,14 +316,14 @@ watch(
 
 .renew {
   margin-left: 8px;
-  color: #1a5fb4;
+  color: var(--brand);
   font-size: 13px;
   text-decoration: none;
 }
 
 .term-sub {
   font-size: 13px;
-  color: #1f2329;
+  color: var(--text);
   margin-bottom: 12px;
   word-break: break-all;
 }
@@ -324,19 +338,19 @@ watch(
 .term-row label {
   width: 130px;
   font-size: 13px;
-  color: #5f6b7a;
+  color: var(--text-muted);
 }
 
 .term-msg {
-  color: #b7791f;
+  color: var(--warning);
   font-size: 12px;
   line-height: 1.6;
 }
 
 .native-date {
   padding: 6px 10px;
-  border: 1px solid #d5dbe3;
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   font-family: inherit;
   font-size: 13px;
 }

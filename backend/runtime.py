@@ -8,6 +8,7 @@ import os
 import sys
 import threading
 import time
+import uuid
 from pathlib import Path
 
 _TOOLS = Path(__file__).resolve().parents[1] / 'scripts'
@@ -21,6 +22,9 @@ STATIC_DIR = Path(_WEB_DIR)
 WEB_DIR = Path(os.environ.get('CAIGOU_STATIC_DIR') or FRONTEND_DIST)
 # 兼容旧名字：图片与导出目录仍从 static/ 取
 LEGACY_WEB_DIR = STATIC_DIR
+
+# 每个服务进程一个随机 id：页面据此判断“系统是否重新启动”，用于启动时清空下单草稿
+BOOT_ID = uuid.uuid4().hex
 
 _LOCK = threading.Lock()
 _ALIVE = {}            # 页面连接 id -> 最后活动时间

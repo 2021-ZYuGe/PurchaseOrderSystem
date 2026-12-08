@@ -4,6 +4,7 @@
 运行：运行环境\\python.exe -m unittest discover -s backend/tests -p "test_*.py" -v
 """
 import json
+import logging
 import os
 import shutil
 import sys
@@ -101,6 +102,42 @@ class ErrorHandling(unittest.TestCase):
             else:
                 os.environ['CAIGOU_CRASH_DIR'] = old_crash
             shutil.rmtree(crash_dir, ignore_errors=True)
+
+
+    def test_run_log_file_is_written_and_skipped_during_update(self):
+        """运行日志落盘：data/日志/运行_YYYYMMDD.txt；更新期间一行不写。"""
+        from backend import errors, path_guard
+
+        log_dir = Path(tempfile.mkdtemp(prefix='caigou_log_'))
+        old_dir = os.environ.get('CAIGOU_LOG_DIR')
+        os.environ['CAIGOU_LOG_DIR'] = str(log_dir)
+        root = logging.getLogger()
+        saved_handlers = root.handlers[:]
+        saved_level = root.level
+        try:
+            errors.configure_logging()
+            logging.getLogger('backend').info('落盘测试 marker-1')
+            files = list(log_dir.glob('运行_*.txt'))
+            self.assertEqual(len(files), 1, '应按天写一个 运行_YYYYMMDD.txt')
+            text = files[0].read_text(encoding='utf-8')
+            self.assertIn('落盘测试 marker-1', text)
+            self.assertIn('[-]', text, '格式里应带 request_id 位')
+            with path_guard.update_session():
+                logging.getLogger('backend').info('更新期间 marker-2')
+            self.assertNotIn('更新期间 marker-2',
+                             files[0].read_text(encoding='utf-8'),
+                             '更新期间数据目录只允许 backup / restore，日志不能写')
+        finally:
+            for handler in root.handlers[:]:
+                root.removeHandler(handler)
+                handler.close()
+            root.handlers[:] = saved_handlers
+            root.setLevel(saved_level)
+            if old_dir is None:
+                os.environ.pop('CAIGOU_LOG_DIR', None)
+            else:
+                os.environ['CAIGOU_LOG_DIR'] = old_dir
+            shutil.rmtree(log_dir, ignore_errors=True)
 
 
 if __name__ == '__main__':

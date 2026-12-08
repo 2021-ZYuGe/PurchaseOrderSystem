@@ -4,8 +4,9 @@
       <div class="brand">采购下单系统 <span class="inst-badge" :title="badgeTitle">{{ badge }}</span></div>
       <el-menu mode="horizontal" :ellipsis="false" :default-active="$route.path" router class="app-nav">
         <el-menu-item index="/">下单</el-menu-item>
-        <el-menu-item index="/contract">＋主合同（新签 / 续签）</el-menu-item>
+        <el-menu-item index="/contract"><el-icon><Plus /></el-icon>主合同（新签 / 续签）</el-menu-item>
       </el-menu>
+      <div id="expiry-slot" class="expiry-slot"></div>
     </el-header>
     <div class="app-stats">
       <span>产品库 {{ stats.products }}</span><span class="dot">·</span>
@@ -29,6 +30,7 @@
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { Plus } from '@element-plus/icons-vue'
 
 const info = reactive({ version: '', data_dir: '' })
 const stats = reactive({ products: 0, suppliers: 0, contracts: 0, updated: '' })
@@ -44,7 +46,7 @@ onMounted(async () => {
     const p = String(t || '').split('|')
     if (p[0] === 'pong') {
       const dir = String(p[1] || '').replace(/[\\/]+$/, '').split(/[\\/]/).pop()
-      badge.value = '● ' + (p[2] ? '新版 ' + p[2] : '旧版') + (dir ? ' · ' + dir : '')
+      badge.value = (p[2] ? '新版 ' + p[2] : '旧版') + (dir ? ' · ' + dir : '')
       badgeTitle.value = `版本：${p[2] || '未知'}\n目录：${p[1] || '未上报'}`
     }
   } catch {
@@ -149,7 +151,8 @@ body,
   display: flex;
   align-items: center;
   gap: 24px;
-  background: #1f3a5f;
+  background: var(--brand-deep);
+  box-shadow: 0 1px 4px rgba(16, 42, 67, 0.18);
   color: #fff;
 }
 
@@ -166,29 +169,44 @@ body,
   color: #dcebff;
 }
 
+.inst-badge::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #7fd39a;
+  vertical-align: middle;
+}
+
 .app-stats {
   display: flex;
   justify-content: center;
   gap: 6px;
   padding: 8px 16px;
-  background: #f7f9fc;
-  border-bottom: 1px solid #e6ebf2;
-  color: #5f6b7a;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
   font-size: 12px;
 }
 
 .app-nav {
   background: transparent;
   border-bottom: none;
+  /* 激活态文字色必须走变量：EP 的 .el-menu--horizontal>.el-menu-item.is-active 带 !important，
+     直接写 color 永远输；不改的话激活项是品牌蓝压在深蓝底上，几乎读不出来 */
+  --el-menu-text-color: #dcebff;
+  --el-menu-hover-text-color: #fff;
+  --el-menu-active-color: #fff;
+  --el-menu-hover-bg-color: rgba(255, 255, 255, 0.1);
+  --el-menu-item-hover-fill: rgba(255, 255, 255, 0.1);
 }
 
-.app-nav .el-menu-item {
-  color: #dcebff;
-}
-
-.app-nav .el-menu-item.is-active {
-  color: #fff;
-  border-bottom-color: #fff;
+/* 「合同到期」按钮由下单页 teleport 到这里：按钮逻辑留在下单页，位置在顶栏 */
+.expiry-slot {
+  display: flex;
+  align-items: center;
 }
 
 .app-footer {
@@ -197,13 +215,13 @@ body,
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #8a94a3;
+  color: var(--text-subtle);
   height: auto;
   padding: 16px 0 20px;
 }
 
 .app-footer .dot {
-  color: #c0c8d2;
+  color: var(--border);
 }
 
 .app-footer .dir {
@@ -211,6 +229,6 @@ body,
 }
 
 .app-footer .stopped {
-  color: #c0392b;
+  color: var(--danger);
 }
 </style>

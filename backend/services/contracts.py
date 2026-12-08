@@ -35,7 +35,10 @@ def list_contracts(q=None, supplier=None, limit=100, offset=0):
         main_date=r.get('主合同日期'),
         sign_dates=list(r.get('签署日期') or []),
         has_order_sheet=bool(r.get('有订购清单页')),
-        order_sheet_start=r.get('订购清单起始段'),
+        # 库里存的是整数段落号，契约与前端类型都是 string|null；只转类型，不改台账原始值。
+        # 必须用 is None 判断：0 是有效段落号，不能被 falsy 吃掉。
+        order_sheet_start=(None if r.get('订购清单起始段') is None
+                           else str(r.get('订购清单起始段'))),
     ) for r in items[offset:offset + limit]]
     return schemas.ContractList(total=len(items), items=mapped)
 

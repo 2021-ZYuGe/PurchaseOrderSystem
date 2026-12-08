@@ -6,6 +6,7 @@ export type Product = components['schemas']['Product']
 export type SupplierList = components['schemas']['SupplierList']
 export type ProductList = components['schemas']['ProductList']
 export type Freshness = components['schemas']['Freshness']
+export type SystemInfo = components['schemas']['SystemInfo']
 export type SyncPending = components['schemas']['SyncPending']
 export type LegacyPending = SyncPending & {
   未配置?: boolean
@@ -117,6 +118,8 @@ export async function postJson<T>(url: string, payload: unknown): Promise<T> {
 
 export const fetchSuppliers = (limit = 200) =>
   getJson<SupplierList>(`/api/suppliers?limit=${limit}`)
+
+export const fetchSystemInfo = () => getJson<SystemInfo>('/api/system/info')
 
 export const searchProducts = (q: string, limit = 20) =>
   getJson<ProductList>(`/api/products?q=${encodeURIComponent(q)}&limit=${limit}`)

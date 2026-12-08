@@ -1,0 +1,97 @@
+/* 设计 token：两层。
+   色板层（brand-* / ink-*）只描述颜色本身；语义层（surface / text / brand …）是组件唯一允许引用的。
+   将来加深色模式只改语义层，四个页面的样式块不用动。 */
+:root {
+  /* 色板：同一色相 212°，五个明度 */
+  --brand-900: #102a43;
+  --brand-700: #1f3a5f;
+  --brand-500: #2a6fb8;
+  --brand-100: #e3edf8;
+  --brand-50: #f4f8fc;
+
+  --ink-900: #1c2733;
+  --ink-600: #5b6775;
+  --ink-400: #8a94a3;
+  --line: #dfe5ec;
+
+  /* 语义层 */
+  --surface: #fff;
+  --surface-sunken: var(--brand-50);
+  --text: var(--ink-900);
+  --text-muted: var(--ink-600);
+  --text-subtle: var(--ink-400);
+  --border: var(--line);
+  --brand: var(--brand-500);
+  --brand-strong: var(--brand-700);
+  --brand-deep: var(--brand-900);
+  --brand-tint: var(--brand-100);
+
+  --danger: #c0392b;
+  --warning: #b7791f;
+  --success: #1e8e3e;
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 2px rgba(16, 42, 67, 0.06);
+
+  /* Element Plus 主题覆盖（主色及其 5 档浅色 / 1 档深色） */
+  --el-color-primary: #2a6fb8;
+  --el-color-primary-light-3: #6a9acd;
+  --el-color-primary-light-5: #95b7dc;
+  --el-color-primary-light-7: #bfd4ea;
+  --el-color-primary-light-8: #d4e2f1;
+  --el-color-primary-light-9: #eaf1f8;
+  --el-color-primary-dark-2: #225993;
+  --el-color-danger: #c0392b;
+  --el-color-warning: #b7791f;
+  --el-color-success: #1e8e3e;
+  --el-border-radius-base: 8px;
+  --el-font-size-base: 13px;
+  --el-text-color-primary: #1c2733;
+  --el-text-color-regular: #3a4a5c;
+  --el-text-color-secondary: #5b6775;
+  --el-text-color-placeholder: #8a94a3;
+  --el-border-color: #dfe5ec;
+  --el-border-color-light: #e8edf3;
+  --el-border-color-lighter: #eef2f7;
+}
+
+html,
+body {
+  font-family: 'Microsoft YaHei', '微软雅黑', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--surface-sunken);
+}
+
+/* 金额与数量列等宽对齐 */
+.el-input__inner {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 卡片：统一圆角、边框与一层极轻的阴影，替掉 Element Plus 的默认平铺白卡 */
+.el-card {
+  border-color: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.el-card__header {
+  padding: 12px 16px;
+  border-bottom-color: var(--border);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.el-card__body {
+  padding: 16px;
+}
+
+/* 表头：浅底 + 小字，替掉默认的加粗灰底 */
+.el-table th.el-table__cell {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}

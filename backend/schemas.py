@@ -173,6 +173,7 @@ class SystemInfo(BaseModel):
     contract_sources: int
     data_dir: str = ''
     program_dir: str = ''
+    boot_id: str = ''
 
 
 class PartyA(BaseModel):

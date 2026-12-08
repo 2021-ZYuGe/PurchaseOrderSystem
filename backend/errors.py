@@ -8,14 +8,18 @@
 """
 import contextvars
 import logging
+import os
 import time
 import uuid
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from backend import path_guard
 
 REQUEST_ID = contextvars.ContextVar('request_id', default='-')
 _log = logging.getLogger('backend')
@@ -105,13 +109,80 @@ class _RequestIDFilter(logging.Filter):
         return True
 
 
+class _DailyFileHandler(logging.FileHandler):
+    """运行日志按天落盘：data/日志/运行_YYYYMMDD.txt（控制台输出照旧保留）。
+
+    三条约束：
+      - 跨零点自动换文件，不把第二天的日志写进前一天的文件；
+      - 更新期间（path_guard.update_session）一行不写：数据目录写白名单只放行 backup / restore；
+      - 任何写入失败只降级成不写，绝不能让日志反过来把请求或启动搞崩。
+    """
+
+    def __init__(self, directory, prefix='运行', encoding='utf-8'):
+        self._directory = Path(directory)
+        self._prefix = prefix
+        self._day = time.strftime('%Y%m%d')
+        super().__init__(self._path_for(self._day), mode='a', encoding=encoding, delay=True)
+
+    def _path_for(self, day):
+        return str(self._directory / ('%s_%s.txt' % (self._prefix, day)))
+
+    def emit(self, record):
+        try:
+            if path_guard.in_update():
+                return
+            day = time.strftime('%Y%m%d')
+            if day != self._day:
+                self._switch_to(day)
+            super().emit(record)
+        except Exception:
+            self.handleError(record)
+
+    def _switch_to(self, day):
+        self.acquire()
+        try:
+            self.close()
+            self._day = day
+            self.baseFilename = os.path.abspath(self._path_for(day))
+            self.stream = None
+        finally:
+            self.release()
+
+
+def _log_dir() -> Path:
+    """运行日志目录：默认与崩溃报告同在 data/日志；CAIGOU_LOG_DIR 可覆盖（测试用）。"""
+    override = os.environ.get('CAIGOU_LOG_DIR')
+    if override:
+        return Path(override)
+    from backend.runtime import DATA_DIR
+    return Path(DATA_DIR) / '日志'
+
+
+def _file_handler(formatter):
+    """建文件 handler；建不出来（没权限、目录只读）就返回 None，只留控制台。"""
+    try:
+        directory = _log_dir()
+        directory.mkdir(parents=True, exist_ok=True)
+        handler = _DailyFileHandler(directory)
+        handler.setFormatter(formatter)
+        handler.addFilter(_RequestIDFilter())
+        return handler
+    except Exception:
+        return None
+
+
 def configure_logging(level=logging.INFO):
-    handler = logging.StreamHandler()
-    handler.setFormatter(logging.Formatter(
-        '%(asctime)s %(levelname)s [%(request_id)s] %(name)s: %(message)s'))
-    handler.addFilter(_RequestIDFilter())
+    formatter = logging.Formatter(
+        '%(asctime)s %(levelname)s [%(request_id)s] %(name)s: %(message)s')
+    console = logging.StreamHandler()
+    console.setFormatter(formatter)
+    console.addFilter(_RequestIDFilter())
+    handlers = [console]
+    file_handler = _file_handler(formatter)
+    if file_handler is not None:
+        handlers.append(file_handler)
     root = logging.getLogger()
-    root.handlers[:] = [handler]
+    root.handlers[:] = handlers
     root.setLevel(level)
 
 

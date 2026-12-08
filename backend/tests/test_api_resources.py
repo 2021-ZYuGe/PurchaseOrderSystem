@@ -92,6 +92,15 @@ class ApiResources(unittest.TestCase):
         self.assertEqual(status2, 200)
         self.assertGreater(lst['total'], 0)
         self.assertTrue(all('优尚' in c['supplier'] for c in lst['items']))
+        # 回归：库里「订购清单起始段」是整数（核对于 2026-12-08：709 行里 578 行非空，含 0），
+        # 契约与前端类型都是 string|null —— 映射层必须转类型，否则整条接口 500。
+        status3, _, full, _ = json_call(self.app, '/api/contracts', query={'limit': 200})
+        self.assertEqual(status3, 200, '合同列表不能因类型不匹配返回 500')
+        starts = [c['order_sheet_start'] for c in full['items']]
+        self.assertTrue(all(s is None or isinstance(s, str) for s in starts),
+                        'order_sheet_start 必须是 string|null：%r' % (starts[:5],))
+        self.assertTrue(any(isinstance(s, str) for s in starts),
+                        '前 200 行里应至少有一行是整数转换来的字符串')
 
     def test_terms_save_and_delete(self):
         name = '接口测试供应商-TERM'
@@ -136,6 +145,9 @@ class ApiResources(unittest.TestCase):
         status3, _, info, _ = json_call(self.app, '/api/system/info')
         self.assertEqual(status3, 200)
         self.assertEqual(info['machine'], '测试机')
+        self.assertTrue(info['boot_id'], 'boot_id 用于前端识别系统重新启动，不能为空')
+        _, _, info2, _ = json_call(self.app, '/api/system/info')
+        self.assertEqual(info2['boot_id'], info['boot_id'], '同一进程内 boot_id 必须稳定')
 
     def test_invalid_limit_is_400(self):
         status, hdrs, data, error = json_call(self.app, '/api/products', query={'limit': 0})

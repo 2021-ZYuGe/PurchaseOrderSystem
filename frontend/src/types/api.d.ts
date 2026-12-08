@@ -382,6 +382,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/__rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rebuild Cache
+         * @description 旧页面的缓存重建入口；新架构下保留同一语义，供排障脚本调用。
+         */
+        get: operations["rebuild_cache___rebuild_post"];
+        put?: never;
+        /**
+         * Rebuild Cache
+         * @description 旧页面的缓存重建入口；新架构下保留同一语义，供排障脚本调用。
+         */
+        post: operations["rebuild_cache___rebuild_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -902,6 +926,11 @@ export interface components {
              * @default
              */
             program_dir: string;
+            /**
+             * Boot Id
+             * @default
+             */
+            boot_id: string;
         };
         /** TermDeleted */
         TermDeleted: {
@@ -1727,6 +1756,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rebuild_cache___rebuild_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    rebuild_cache___rebuild_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

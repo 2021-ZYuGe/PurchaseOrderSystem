@@ -4,7 +4,7 @@ import sys
 
 from backend import __version__, schemas
 from backend.repositories import catalog as repo
-from backend.runtime import DATA_DIR, ROOT
+from backend.runtime import BOOT_ID, DATA_DIR, ROOT
 
 
 def freshness():
@@ -27,4 +27,5 @@ def info(config):
         contract_sources=len(config.contract_sources),
         data_dir=str(DATA_DIR),
         program_dir=str(ROOT),
+        boot_id=BOOT_ID,
     )
