@@ -7,14 +7,14 @@
 - 依赖已就绪：内置 `运行环境`（Python 3.13）已装 FastAPI / uvicorn / click，版本钉在 `requirements.txt`。**不要用 `D:\Python315` 装**——3.15 的轮子在 3.13 上用不了。
 - 阶段 2 进行中：3.1–3.6 已完成（FastAPI 骨架、统一错误、资源路由、旧接口兼容、静态托管与单进程启动）。
 
-启动（在项目根目录）：
+启动（在 `程序/` 目录）：
 - 双击 `start_backend.bat`：单进程、自动开浏览器；端口取配置，被占用时拒绝启动（不抢旧系统）
 - 等价命令：`运行环境\python.exe -m backend.serve`
 - 开发时也可以：`运行环境\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8899`
 
 旧页面由后端托管在 `/`（`web/` 目录）；运行时接口：`/__ping`、`/__alive`、`/__bye`、`/__stop`。页面全关约 6 秒后服务自动退出（一键更新中不退出）。`/图片` 与 `/_生成合同` 始终来自旧 `web/`（阶段 3 新前端托管在 `dist` 时也如此）。
 
-配置：照 `配置/本机.example.json` 建 `配置/本机.json`（不进 git）；也可用环境变量 `CAIGOU_CONFIG`、`CAIGOU_PORT`、`CAIGOU_MACHINE_NAME`。缺配置、JSON 坏了、缺 `contract_sources` 都会启动失败并逐条列出问题。`CAIGOU_STATIC_DIR` 可把静态目录指到 `web-next/dist`（阶段 3 新旧前端并存，默认仍是 `web/`）。
+配置：照项目根的 `配置/本机.example.json` 建 `配置/本机.json`（不进 git）；也可用环境变量 `CAIGOU_CONFIG`、`CAIGOU_PORT`、`CAIGOU_MACHINE_NAME`。缺配置、JSON 坏了、缺 `contract_sources` 都会启动失败并逐条列出问题。`CAIGOU_STATIC_DIR` 可把静态目录指到项目根的 `web-next/dist`（阶段 3 新旧前端并存，默认仍是 `web/`）。
 
 错误响应统一 `{code, message, detail}`；每个响应带 `X-Request-ID`，日志用同一个 ID 串联。
 

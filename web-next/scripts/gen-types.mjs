@@ -7,7 +7,8 @@ import path from 'node:path'
 
 const webNext = path.resolve(import.meta.dirname, '..')
 const projectRoot = path.resolve(webNext, '..')
-const py = process.env.CAIGOU_PY || path.join(projectRoot, '运行环境', 'python.exe')
+const programRoot = path.join(projectRoot, '程序')
+const py = process.env.CAIGOU_PY || path.join(programRoot, '运行环境', 'python.exe')
 const python = existsSync(py) ? py : 'python'
 
 const tmp = mkdtempSync(path.join(tmpdir(), 'caigou_openapi_'))
@@ -22,7 +23,7 @@ const pyCode = [
 ].join('\n')
 
 try {
-  execFileSync(python, ['-c', pyCode], { cwd: projectRoot, stdio: 'inherit' })
+  execFileSync(python, ['-c', pyCode], { cwd: programRoot, stdio: 'inherit' })
   mkdirSync(path.join(webNext, 'src', 'types'), { recursive: true })
   const cli = path.join(webNext, 'node_modules', 'openapi-typescript', 'bin', 'cli.js')
   execFileSync(process.execPath, [cli, jsonPath, '-o', path.join(webNext, 'src', 'types', 'api.d.ts')],

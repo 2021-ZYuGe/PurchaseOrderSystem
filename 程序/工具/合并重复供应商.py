@@ -25,7 +25,7 @@ from pathlib import Path
 _HERE = str(Path(__file__).resolve().parent)     # 定位自身目录，只为能 import 同目录的模块
 if _HERE not in sys.path:                       # 被别的进程用 importlib 加载时用得上
     sys.path.insert(0, _HERE)
-from paths import TOOLS_DIR as HERE, ROOT       # 唯一路径定义见 工具/paths.py
+from paths import TOOLS_DIR as HERE, ROOT, DATA_DIR  # 唯一路径定义见 paths.py
 
 import sqlite_store
 
@@ -204,9 +204,9 @@ def dedupe_product_names(conn):
 def rewrite_json(mapping):
     """两个会被自动回导的历史 JSON，名字一起改；否则下次签名变化又长回来。"""
     targets = [
-        (os.path.join(ROOT, "data", "合同提取记录.json"), lambda d: d),
-        (os.path.join(ROOT, "data", "供应商主合同信息.json"), lambda d: d.get("合同记录", [])),
-        (os.path.join(ROOT, "data", "供应商档案.json"), lambda d: d.get("供应商", [])),
+        (os.path.join(DATA_DIR, "合同提取记录.json"), lambda d: d),
+        (os.path.join(DATA_DIR, "供应商主合同信息.json"), lambda d: d.get("合同记录", [])),
+        (os.path.join(DATA_DIR, "供应商档案.json"), lambda d: d.get("供应商", [])),
     ]
     for path, pick in targets:
         if not os.path.exists(path):

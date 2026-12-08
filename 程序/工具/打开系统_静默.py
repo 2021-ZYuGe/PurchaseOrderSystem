@@ -28,9 +28,8 @@ import webbrowser
 
 import sqlite_store
 
-from paths import TOOLS_DIR as HERE                     # 工具/（路径统一由 paths.py 定义，不再各自算 __file__）
-from paths import ROOT                                  # 项目根目录
-WEB = os.path.join(ROOT, 'web')
+from paths import TOOLS_DIR as HERE, ROOT, WEB_DIR, DATA_DIR, RUNTIME_DIR  # 唯一路径定义见 paths.py
+WEB = WEB_DIR
 # 只起服务、不弹网页（开机自启用）：命令行带 --no-browser 或设环境变量
 NO_BROWSER = ('--no-browser' in sys.argv) or (os.environ.get('CAIGOU_NO_BROWSER') == '1')
 # 打开哪个页面：默认首页；「打开合同页」会传 --open=/contract.html
@@ -41,7 +40,7 @@ for _a in sys.argv[1:]:
         if not OPEN_PATH.startswith('/'):
             OPEN_PATH = '/' + OPEN_PATH
 PORT_FROM, PORT_TO = 8899, 8930
-LOG = os.path.join(ROOT, 'data', '_运行日志.txt')
+LOG = os.path.join(DATA_DIR, '_运行日志.txt')
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 APP_VER = '2026-11-19'      # 版本日期：页面右上角会显示，用来一眼区分新旧系统
 CREATE_NO_WINDOW = 0x08000000
@@ -434,7 +433,7 @@ def open_in_browser(port):
 # ---------------- 一键更新：扫描到的新合同写进数据库 ----------------
 SYNC_LOCK = threading.Lock()
 SYNC_STATE = {"state": "idle", "total": 0, "started": "", "finished": "", "message": ""}
-SYNC_PY = os.path.join(ROOT, '运行环境', 'python.exe')
+SYNC_PY = os.path.join(RUNTIME_DIR, 'python.exe')
 if not os.path.exists(SYNC_PY):
     SYNC_PY = sys.executable
 
@@ -492,7 +491,7 @@ def _sync_worker(items):
 
     messages, ok_all = [], True
     for root, paths in groups.items():
-        listfile = os.path.join(ROOT, 'data', '_待导入清单_%d.txt' % int(time.time() * 1000))
+        listfile = os.path.join(DATA_DIR, '_待导入清单_%d.txt' % int(time.time() * 1000))
         try:
             with open(listfile, 'w', encoding='utf-8') as f:
                 f.write("\n".join(paths))
@@ -848,7 +847,7 @@ def main():
                 icon=0x40)
         try:
             import subprocess
-            subprocess.Popen([os.path.join(ROOT, '运行环境', 'python.exe'),
+            subprocess.Popen([os.path.join(RUNTIME_DIR, 'python.exe'),
                               os.path.join(HERE, '更新数据源.py')], cwd=ROOT)
         except Exception as e:
             log('拉起数据导入失败: %r' % (e,))

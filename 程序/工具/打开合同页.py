@@ -11,8 +11,7 @@ import os
 import subprocess
 import sys
 
-from paths import TOOLS_DIR as HERE                     # 工具/（路径统一由 paths.py 定义，不再各自算 __file__）
-from paths import ROOT                                  # 项目根目录
+from paths import TOOLS_DIR as HERE, ROOT, RUNTIME_DIR  # 唯一路径定义见 paths.py
 
 # 被 python.exe 拉起时，直接把自己换成 pythonw 运行（不弹黑窗口）
 if sys.executable and os.path.basename(sys.executable).lower() == 'python.exe':
@@ -22,7 +21,7 @@ if sys.executable and os.path.basename(sys.executable).lower() == 'python.exe':
 
 
 def main():
-    exe = os.path.join(ROOT, '运行环境', 'pythonw.exe')
+    exe = os.path.join(RUNTIME_DIR, 'pythonw.exe')
     if not os.path.isfile(exe):
         exe = sys.executable
     script = os.path.join(HERE, '打开系统_静默.py')

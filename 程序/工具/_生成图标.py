@@ -8,10 +8,10 @@ import os
 import struct
 import zlib
 
-from paths import ROOT                                   # 项目根目录（唯一路径定义见 工具/paths.py）
+from paths import ROOT, WEB_DIR                          # 唯一路径定义见 paths.py
 SRC_PNG = os.path.join(ROOT, '采购合同下单系统.png')
 OUT_ICO = os.path.join(ROOT, '采购合同下单系统.ico')
-OUT_FAVICON = os.path.join(ROOT, 'web', 'favicon.ico')
+OUT_FAVICON = os.path.join(WEB_DIR, 'favicon.ico')
 OUT_PREVIEW = os.path.join(ROOT, '工具', '_icon_preview.png')
 
 SIZES = (16, 24, 32, 48, 64, 128, 256)

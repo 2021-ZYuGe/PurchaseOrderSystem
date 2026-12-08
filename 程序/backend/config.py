@@ -15,7 +15,7 @@ from pathlib import Path
 _TOOLS = Path(__file__).resolve().parents[1] / '工具'
 if str(_TOOLS) not in sys.path:
     sys.path.insert(0, str(_TOOLS))
-from paths import ROOT as _PROJECT_ROOT  # noqa: E402  唯一路径定义见 工具/paths.py
+from paths import CONFIG_DIR as _CONFIG_DIR  # noqa: E402  唯一路径定义见 程序/工具/paths.py
 
 DEFAULT_PORT = 8899
 
@@ -25,7 +25,7 @@ class ConfigError(Exception):
 
 
 def default_config_path() -> Path:
-    return Path(_PROJECT_ROOT) / '配置' / '本机.json'
+    return Path(_CONFIG_DIR) / '本机.json'
 
 
 @dataclass(frozen=True)

@@ -74,15 +74,14 @@ try:
 except Exception:
     pass
 
-from paths import TOOLS_DIR as HERE                     # 工具/（路径统一由 paths.py 定义，不再各自算 __file__）
-from paths import ROOT                                  # 项目根目录
-WEB = os.path.join(ROOT, "web")
+from paths import TOOLS_DIR as HERE, WEB_DIR, DATA_DIR, RUNTIME_DIR  # 路径统一由 paths.py 定义
+WEB = WEB_DIR
 DATA = os.path.join(WEB, "data.js")
 IMG = os.path.join(WEB, "图片")
 GEN = os.path.join(HERE, "_工具_生成数据库.py")
-REPORT = os.path.join(ROOT, "data", "未导入合同清单.csv")
-PY = os.environ.get("CAIGOU_PYTHON") or os.path.join(ROOT, "运行环境", "python.exe")
-LOG = os.path.join(ROOT, "data", "_合并日志.txt")
+REPORT = os.path.join(DATA_DIR, "未导入合同清单.csv")
+PY = os.environ.get("CAIGOU_PYTHON") or os.path.join(RUNTIME_DIR, "python.exe")
+LOG = os.path.join(DATA_DIR, "_合并日志.txt")
 
 
 def log(msg):

@@ -12,25 +12,25 @@ __pycache__/
 
 # ---- 运行时产物（每次启动都会重写，避免工作区永远是脏的）----
 # data.js 是数据库生成给网页的缓存，启动时自动重建
-web/data.js
-web/data.js.lock
-data/_运行日志.txt
-data/_合并日志.txt
-data/*.log
+程序/web/data.js
+程序/web/data.js.lock
+数据/_运行日志.txt
+数据/_合并日志.txt
+数据/*.log
 _增量批次_*/
-web/_生成合同/
+程序/web/_生成合同/
 
-# ---- 数据备份与归档（体积大，由 data/backups 单独承担）----
-data/backups/
+# ---- 数据备份与归档（体积大，由 数据/backups 单独承担）----
+数据/backups/
 *.zip
 
 # ---- 业务图片（54MB，非代码，保留在磁盘上，不进版本库）----
-web/图片/
+程序/web/图片/
 
 # ---- 文档产物 ----
 # 生成的合同 docx 不入库，但合同模板必须入库，否则新克隆无法生成合同
 *.docx
-!合同模板/*.docx
+!程序/合同模板/*.docx
 
 # ---- 生成的清单类文件 ----
 *.csv
@@ -60,5 +60,5 @@ Thumbs.db
 .DS_Store
 
 # ---- SQLite 运行时文件 ----
-data/*.db-shm
-data/*.db-wal
+数据/*.db-shm
+数据/*.db-wal

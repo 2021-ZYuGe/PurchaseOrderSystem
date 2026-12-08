@@ -27,7 +27,7 @@ import unicodedata
 import urllib.request
 
 from paths import TOOLS_DIR as HERE                     # 工具/（路径统一由 paths.py 定义）
-from paths import ROOT                                  # 项目根
+from paths import ROOT, DATA_DIR  # 唯一路径定义见 paths.py
 PORTS = range(8899, 8931)
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))   # 绕开公司代理
 CREATE_NO_WINDOW = 0x08000000
@@ -666,7 +666,7 @@ def autostart_entries():
 
 
 def log_tail(n=6):
-    p = os.path.join(ROOT, 'data', '_运行日志.txt')
+    p = os.path.join(DATA_DIR, '_运行日志.txt')
     if not os.path.isfile(p):
         return []
     try:
@@ -688,7 +688,7 @@ def build_report():
     snap = tcp_snapshot()
     ports = running_ports(snap)
     dj = data_js_info()
-    db = os.path.join(ROOT, 'data', 'purchase.db')
+    db = os.path.join(DATA_DIR, 'purchase.db')
     pycache = []
     for dirpath, dirnames, _ in os.walk(ROOT):
         if '运行环境' in dirpath.split(os.sep):

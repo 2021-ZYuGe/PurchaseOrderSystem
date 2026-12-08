@@ -16,7 +16,7 @@ from pathlib import Path
 _HERE = str(Path(__file__).resolve().parent)     # 定位自身目录，只为能 import 同目录的模块
 if _HERE not in sys.path:                       # 被别的进程用 importlib 加载时用得上
     sys.path.insert(0, _HERE)
-from paths import TOOLS_DIR as HERE, ROOT       # 唯一路径定义见 工具/paths.py
+from paths import TOOLS_DIR as HERE, ROOT, DATA_DIR  # 唯一路径定义见 paths.py
 import sqlite_store  # noqa: E402
 
 SEG = re.compile(r"[\u4e00-\u9fa5A-Za-z0-9（）()，。、：；【】\[\]\-—~％%\.]{4,}")
@@ -241,7 +241,7 @@ def _write_records_raw(records):
     # shortcut: 老版本兜底直写不写甲方，等该机升级后用回填脚本补
     import sqlite3
 
-    db = str(getattr(sqlite_store, "DB_PATH", "") or os.path.join(ROOT, "data", "purchase.db"))
+    db = str(getattr(sqlite_store, "DB_PATH", "") or os.path.join(DATA_DIR, "purchase.db"))
     conn = sqlite3.connect(db, timeout=30)
     try:
         cols = {r[1] for r in conn.execute("PRAGMA table_info(contracts)")}

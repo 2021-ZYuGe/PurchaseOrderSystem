@@ -10,12 +10,11 @@ import sys
 
 import sqlite_store
 
-from paths import TOOLS_DIR as HERE                     # 工具/（路径统一由 paths.py 定义，不再各自算 __file__）
-from paths import ROOT                                  # 项目根目录
+from paths import TOOLS_DIR as HERE, WEB_DIR, DATA_DIR  # 唯一路径定义见 paths.py
 GEN = os.path.join(HERE, '_工具_生成数据库.py')
-WEB = os.path.join(ROOT, 'web')
+WEB = WEB_DIR
 DATA = os.path.join(WEB, 'data.js')
-LOG = os.path.join(ROOT, 'data', '_更新数据日志.txt')
+LOG = os.path.join(DATA_DIR, '_更新数据日志.txt')
 
 
 def log(msg):
