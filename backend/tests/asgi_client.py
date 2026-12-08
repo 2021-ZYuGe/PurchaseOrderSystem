@@ -19,8 +19,8 @@ def make_config(machine='测试机', port=8899):
                        machine_name=machine, port=port, path=Path('测试-配置.json'))
 
 
-def call_app(app, path, method='GET', query=b'', headers=None, body=b''):
-    """执行一次 ASGI 请求，返回 (status, headers, body, 未捕获异常)。"""
+async def call_app_async(app, path, method='GET', query=b'', headers=None, body=b''):
+    """在已经运行的事件循环里执行一次 ASGI 请求（并发测试用）。"""
     if isinstance(query, dict):
         query = urllib.parse.urlencode(query).encode('utf-8')
     elif isinstance(query, str):
@@ -46,7 +46,7 @@ def call_app(app, path, method='GET', query=b'', headers=None, body=b''):
 
     error = None
     try:
-        asyncio.run(app(scope, receive, send))
+        await app(scope, receive, send)
     except BaseException as e:      # 正常情况下 500 已被中间件收住，这里应为 None
         error = e
     status = next((m['status'] for m in messages if m['type'] == 'http.response.start'), None)
@@ -56,6 +56,12 @@ def call_app(app, path, method='GET', query=b'', headers=None, body=b''):
             hdrs = {k.decode('latin-1').lower(): v.decode('latin-1') for k, v in m['headers']}
     raw = b''.join(m.get('body', b'') for m in messages if m['type'] == 'http.response.body')
     return status, hdrs, raw, error
+
+
+def call_app(app, path, method='GET', query=b'', headers=None, body=b''):
+    """执行一次 ASGI 请求，返回 (status, headers, body, 未捕获异常)。"""
+    return asyncio.run(call_app_async(app, path, method=method, query=query,
+                                      headers=headers, body=body))
 
 
 def json_call(app, path, method='GET', payload=None, query=None, headers=None):

@@ -3,9 +3,12 @@
 
 运行：运行环境\\python.exe -m unittest discover -s backend/tests -p "test_*.py" -v
 """
+import asyncio
+import inspect
 import shutil
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -14,7 +17,7 @@ PROJ = HERE.parents[1]
 sys.path.insert(0, str(PROJ))
 sys.path.insert(0, str(HERE))
 
-from asgi_client import call_app, json_call, make_config, sample_payload  # noqa: E402
+from asgi_client import call_app, call_app_async, json_call, make_config, sample_payload  # noqa: E402
 from backend.app import create_app  # noqa: E402
 from backend.core import docgen, store  # noqa: E402
 
@@ -138,6 +141,34 @@ class ApiResources(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(data['code'], 'invalid_request')
         self.assertTrue(data['detail'])
+
+    def test_all_api_routes_are_sync(self):
+        """涉及文件与数据库的路由一律同步 def——写成 async def 会占住事件循环。"""
+        for route in self.app.routes:
+            path = getattr(route, 'path', '')
+            endpoint = getattr(route, 'endpoint', None)
+            if not path.startswith('/api/') or endpoint is None:
+                continue
+            self.assertFalse(inspect.iscoroutinefunction(endpoint),
+                             '%s 必须用同步 def' % path)
+
+    def test_concurrent_sync_endpoints_are_not_serialized(self):
+        app = create_app(make_config())
+
+        @app.get('/api/_slow')
+        def slow():
+            time.sleep(0.3)
+            return {'ok': True}
+
+        async def hit5():
+            return await asyncio.gather(*[call_app_async(app, '/api/_slow') for _ in range(5)])
+
+        t0 = time.perf_counter()
+        results = asyncio.run(hit5())
+        elapsed = time.perf_counter() - t0
+        self.assertEqual([r[0] for r in results], [200] * 5)
+        self.assertLess(elapsed, 1.2,
+                        '5 个 0.3 秒的同步端点疑似被串行化：耗时 %.2fs' % elapsed)
 
 
 if __name__ == '__main__':
