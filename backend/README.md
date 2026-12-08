@@ -33,7 +33,7 @@
 规划内容：
 - `api/`     按资源拆分的路由（products / suppliers / contracts / orders / documents / sync / system）
 - `core/`    领域逻辑，从 `工具/` 迁入，迁移期间不修改逻辑
-- `migrations/` 数据库版本迁移，每条一个事务
+- `migrations/` 数据库版本迁移：`migrate(db_path)` 整批一个事务，每条 SAVEPOINT，失败整批回滚（5.1；尚未挂启动流程）
 - `main.py`  应用入口
 
 旧服务端 `工具/打开系统_静默.py` 在重构期间保持可用，不删除、不修改。
