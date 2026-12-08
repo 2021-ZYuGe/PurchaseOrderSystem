@@ -55,7 +55,7 @@
 
 ## 接着干从这里开始
 
-1. **阶段 1（保险）全部完成；阶段 2 已开工（2026-12-04）**：依赖已装（fastapi 0.165.2 / uvicorn 0.56.0 / click 8.5.1，`backend/requirements.txt`）；3.1 FastAPI 骨架已完成（`backend/main.py`、`api/health.py`、`config.py`，配置缺失时 exit 2 并列出缺项；`配置/本机.example.json` 是模板）。下一步：**3.2 统一错误结构与全局异常处理**（`{code, message, detail}` + 请求 ID 贯穿日志；故意触发 500 时响应不含堆栈、日志能用请求 ID 串起来）
+1. **阶段 1（保险）全部完成；阶段 2 进行中（2026-12-04）**：依赖已装（fastapi 0.165.2 / uvicorn 0.56.0 / click 8.5.1，`backend/requirements.txt`）；3.1 FastAPI 骨架已完成（`main.py`、`api/health.py`、`config.py`，配置缺失时 exit 2 并列出缺项）；3.2 已完成（`backend/errors.py`：请求 ID 中间件 + 统一错误 `{code,message,detail}` + 全局异常处理；500 响应不带堆栈、日志用请求 ID 串联）。下一步：**3.3 按资源拆分路由**（products / suppliers / contracts / orders / documents / sync / system，每个端点有 Pydantic 出入参；验证 `/docs` 可展开全部端点且示例可执行）
 2. 过渡期约束：`backend/core/` 下的三份副本（`store.py`、`contract_parser.py`、`docgen.py`）与 `工具/` 下的原文件在阶段 2 切换入口之前是并存的，改一处必须同步另一处
 3. 准入条件：改解析相关代码前先跑快照测试（`运行环境\python.exe -m unittest discover -s backend/tests -p "test_*.py" -v`，现在全绿）；口径基线随数据库内容变化，导入后需重建；目录分离在阶段 5（5.3）才做
 

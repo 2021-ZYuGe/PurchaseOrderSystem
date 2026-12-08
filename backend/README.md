@@ -12,6 +12,8 @@
 
 配置：照 `配置/本机.example.json` 建 `配置/本机.json`（不进 git）；也可用环境变量 `CAIGOU_CONFIG`、`CAIGOU_PORT`、`CAIGOU_MACHINE_NAME`。缺配置、JSON 坏了、缺 `contract_sources` 都会启动失败并逐条列出问题。
 
+错误响应统一 `{code, message, detail}`；每个响应带 `X-Request-ID`，日志用同一个 ID 串联。
+
 规划内容：
 - `api/`     按资源拆分的路由（products / suppliers / contracts / orders / documents / sync / system）
 - `core/`    领域逻辑，从 `工具/` 迁入，迁移期间不修改逻辑
