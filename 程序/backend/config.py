@@ -34,6 +34,7 @@ class LocalConfig:
     machine_name: str
     port: int
     path: Path
+    channel: str = 'stable'
 
 
 def load_config(path=None) -> LocalConfig:
@@ -73,7 +74,12 @@ def load_config(path=None) -> LocalConfig:
     if not isinstance(machine, str) or not machine.strip():
         problems.append('machine_name 应是非空字符串')
 
+    channel = str(raw.get('channel') or 'stable').strip().lower()
+    if channel not in ('stable', 'beta'):
+        problems.append('channel 只能是 stable 或 beta（当前 %r）' % channel)
+
     if problems:
         raise ConfigError('后端配置有 %d 个问题，启动中止（%s）：\n- %s'
                           % (len(problems), p, '\n- '.join(problems)))
-    return LocalConfig(contract_sources=tuple(srcs), machine_name=machine.strip(), port=port, path=p)
+    return LocalConfig(contract_sources=tuple(srcs), machine_name=machine.strip(),
+                       port=port, path=p, channel=channel)

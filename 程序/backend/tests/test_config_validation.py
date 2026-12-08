@@ -69,6 +69,14 @@ class ConfigValidation(unittest.TestCase):
         self.assertEqual(cfg.machine_name, '测试机')
         self.assertEqual(cfg.port, 8931)
         self.assertEqual(cfg.path, p)
+        self.assertEqual(cfg.channel, 'stable')
+
+    def test_channel_beta_and_bad_channel(self):
+        cfg = load_config(self.write({'contract_sources': [str(self.tmp)], 'channel': 'beta'}))
+        self.assertEqual(cfg.channel, 'beta')
+        with self.assertRaises(ConfigError) as cm:
+            load_config(self.write({'contract_sources': [str(self.tmp)], 'channel': 'canary'}))
+        self.assertIn('channel', str(cm.exception))
 
     def test_env_port_override(self):
         p = self.write({'contract_sources': [str(self.tmp)], 'port': 8899})

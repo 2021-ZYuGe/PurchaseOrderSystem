@@ -28,6 +28,7 @@ from typing import Callable, List, Optional
 
 from backend.backup import backup_database, restore_database
 from backend.path_guard import update_session
+from backend.version_manifest import decide, load_manifest
 
 
 @dataclass
@@ -188,14 +189,33 @@ def update(program_dir, data_dir, source: str, expected_sha256: Optional[str] = 
         shutil.rmtree(staging, ignore_errors=True)
 
 
+def update_from_manifest(program_dir, data_dir, manifest_source, current_version: str,
+                         machine_channel: str, **kwargs) -> UpdateResult:
+    """先按 latest.json 判断是否安装；paused / 渠道 / 版本不满足时直接跳过。"""
+    manifest = load_manifest(manifest_source)
+    decision = decide(manifest, current_version, machine_channel)
+    if not decision.install:
+        return UpdateResult(ok=True, step='skip', error=decision.reason,
+                            version=current_version, logs=[decision.reason])
+    result = update(program_dir, data_dir, decision.package,
+                    expected_sha256=decision.sha256, **kwargs)
+    result.version = manifest.version
+    return result
+
+
 def main():
     ap = argparse.ArgumentParser(description='五步更新并回滚')
-    ap.add_argument('--source', required=True, help='更新包路径 / file:// / http(s)://')
+    ap.add_argument('--source', default=None, help='更新包路径 / file:// / http(s)://')
+    ap.add_argument('--manifest', default=None, help='latest.json（含 paused/channel/min_version）')
+    ap.add_argument('--current', default=None, help='本机当前版本（配合 --manifest）')
+    ap.add_argument('--channel', default='stable', help='本机渠道 stable/beta')
     ap.add_argument('--sha256', default=None)
     ap.add_argument('--program', default=None)
     ap.add_argument('--data', default=None)
     ap.add_argument('--keep-prev', action='store_true')
     args = ap.parse_args()
+    if not args.source and not args.manifest:
+        ap.error('需要 --source 或 --manifest')
 
     from paths import PROGRAM_DIR, DATA_DIR
     program = Path(args.program or PROGRAM_DIR).resolve()
@@ -203,8 +223,13 @@ def main():
     old_cwd = Path.cwd()
     if old_cwd == program or program in old_cwd.parents:
         os.chdir(program.parent)  # Windows 不能重命名当前目录
-    result = update(program, data, args.source, args.sha256,
-                    keep_prev=args.keep_prev)
+    if args.manifest:
+        if not args.current:
+            ap.error('--manifest 需要同时给 --current')
+        result = update_from_manifest(program, data, args.manifest, args.current, args.channel,
+                                      keep_prev=args.keep_prev)
+    else:
+        result = update(program, data, args.source, args.sha256, keep_prev=args.keep_prev)
     print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
     return 0 if result.ok else 2
 

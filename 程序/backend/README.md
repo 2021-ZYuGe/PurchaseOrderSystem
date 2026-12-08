@@ -35,7 +35,8 @@
 - `core/`    领域逻辑，从 `工具/` 迁入，迁移期间不修改逻辑
 - `migrations/` 数据库版本迁移：`migrate(db_path)` 整批一个事务，每条 SAVEPOINT，失败整批回滚；有 pending 时先做 `.backup`。当前版本：1 基线、2 收录索引改 `contract_no` 主键（5.1/5.2/5.5）
 - `backup.py` 升级前备份：SQLite backup API → 临时文件 → `integrity_check` → 原子改名；`restore_database` 恢复前先安全备份
-- `updater.py` 五步更新/回滚（下载校验 → 备份腾位 → 解压换入 → 迁移 → 落定）；从 `程序/` 外运行：`运行环境\python.exe -m backend.updater --source <包>`
+- `updater.py` 五步更新/回滚（下载校验 → 备份腾位 → 解压换入 → 迁移 → 落定）；从 `程序/` 外运行：`运行环境\python.exe -m backend.updater --source <包>`，或 `--manifest latest.json --current <版本> --channel beta`
+- `version_manifest.py` 灰度：`latest.json` 的 paused / channel / min_version 决策；paused 时不安装
 - `path_guard.py` 更新期间数据目录写白名单：只允许 `backup`（`数据/backups/`）与 `restore`（`数据/purchase.db`）
 - `main.py`  应用入口
 
