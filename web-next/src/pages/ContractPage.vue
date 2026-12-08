@@ -240,6 +240,7 @@ import {
 } from '../api/client'
 import { todayCN } from '../order/date'
 import { PARTY_A_CODES, PARTY_A_DEFAULT, PARTY_A_LIST, PARTY_A_INFO_DEFAULT } from '../order/party'
+import { saveText, saveUrl } from '../saveFile'
 
 type Mode = '' | 'renew' | 'new'
 type Type = 'batch' | 'dropship' | 'simple'
@@ -534,12 +535,18 @@ async function generate() {
       return
     }
     msg.cls = 'ok'
-    msg.text = `已生成 ${r.name || ''}，正在下载…请打开核对：公司名 / 账号 / 开户行 / 税率 / 金额 / 日期。`
     msg.todo = r.todo || []
-    if (mode.value === 'new') msg.text += ' 这家供应商的信息已自动存入档案，下次续签直接搜名字就能带出来。'
-    setTimeout(() => {
-      if (r.url) location.href = r.url
-    }, 600)
+    const check = '请打开核对：公司名 / 账号 / 开户行 / 税率 / 金额 / 日期。'
+    const archived = mode.value === 'new' ? ' 这家供应商的信息已自动存入档案，下次续签直接搜名字就能带出来。' : ''
+    if (r.url) {
+      msg.text = `已生成 ${r.name || ''}，正在打开保存窗口…`
+      const saved = await saveUrl(r.url, r.name || '主合同.docx')
+      msg.text = saved === 'cancelled'
+        ? `已取消保存，文件没有下载。服务端已生成的那份还在：${r.path || r.name || ''}`
+        : `${saveText('合同', saved)}${check}${archived}`
+    } else {
+      msg.text = `已生成 ${r.name || ''}。${check}${archived}`
+    }
   } catch (e) {
     msg.cls = 'err'
     msg.text = '连接服务失败：' + (e as Error).message
@@ -557,17 +564,27 @@ async function exportInfo() {
     msg.text = '先填一下乙方公司名，收集表上会带上名字。'
     return
   }
-  const r = await makeInfoSheet(collectPayload())
-  if (!r.ok) {
+  try {
+    const r = await makeInfoSheet(collectPayload())
+    if (!r.ok) {
+      msg.cls = 'err'
+      msg.text = '失败：' + (r.error || '')
+      return
+    }
+    msg.cls = 'ok'
+    if (r.url) {
+      msg.text = `${r.name || ''} 已生成，正在打开保存窗口…`
+      const saved = await saveUrl(r.url, r.name || '供应商信息收集表.docx')
+      msg.text = saved === 'cancelled'
+        ? `已取消保存，文件没有下载。服务端已生成的那份还在：${r.path || r.name || ''}`
+        : `${saveText('信息收集表', saved)}直接微信发给对方，让他照着填回来。`
+    } else {
+      msg.text = `${r.name || ''} 已生成。`
+    }
+  } catch (e) {
     msg.cls = 'err'
-    msg.text = '失败：' + (r.error || '')
-    return
+    msg.text = '连接服务失败：' + (e as Error).message
   }
-  msg.cls = 'ok'
-  msg.text = `${r.name || ''} 已生成，正在下载。直接微信发给对方，让他照着填回来。`
-  setTimeout(() => {
-    if (r.url) location.href = r.url
-  }, 600)
 }
 
 async function saveOnly() {

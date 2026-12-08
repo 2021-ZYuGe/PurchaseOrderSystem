@@ -245,6 +245,8 @@ import {
 import ExpiryPanel from '../components/ExpiryPanel.vue'
 import { buildMainContractDoc, buildOrderDoc, DEFAULT_REMARK, DELIVERY_ADDR_DEFAULT, ORDER_DELIVERY_YEAR } from '../order/docx'
 import { BUCKET_META, bucketOf, cnDate, daysLeft } from '../order/date'
+import { companySuppliers } from '../order/suppliers'
+import { saveBlob, saveText } from '../saveFile'
 import {
   ORDER_PARTY_KEY,
   PARTY_A_CODES,
@@ -565,7 +567,7 @@ function loadThreshold(): number {
 
 function filterSuppliers(q: string) {
   const ql = norm(q)
-  supplierOptions.value = suppliers.value
+  supplierOptions.value = companySuppliers(suppliers.value)
     .filter((s) => norm(s.name).includes(ql))
     .slice(0, 12)
 }
@@ -729,14 +731,6 @@ function preview(file: string) {
   imgPreview.value = true
 }
 
-function downloadBlob(blob: Blob, filename: string) {
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = filename
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 3000)
-}
-
 async function exportMain() {
   exportingMain.value = true
   try {
@@ -747,8 +741,12 @@ async function exportMain() {
       supplierTel: supplier.value?.phone || '＿＿＿＿＿＿＿＿',
       payThreshold: threshold.value,
     })
-    downloadBlob(blob, filename)
-    ElMessage.success('主体合同已导出')
+    const saved = await saveBlob(blob, filename)
+    if (saved === 'cancelled') {
+      ElMessage.info('已取消保存，主体合同没有导出')
+      return
+    }
+    ElMessage.success(saveText('主体合同', saved))
   } catch (e) {
     ElMessage.error((e as Error).message)
   } finally {
@@ -793,13 +791,13 @@ async function exportDoc() {
       payMode: belowThreshold.value ? 'full' : pay.value,
       total: total.value,
     })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = filename
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 3000)
+    const saved = await saveBlob(blob, filename)
+    if (saved === 'cancelled') {
+      ElMessage.info('已取消保存，订购清单没有导出')
+      return
+    }
     exported.value = true
-    ElMessage.success('订购清单已导出')
+    ElMessage.success(saveText('订购清单', saved))
   } catch (e) {
     ElMessage.error((e as Error).message)
   } finally {
@@ -817,7 +815,7 @@ onMounted(async () => {
   try {
     const res = await fetchSuppliers(200)
     suppliers.value = res.items || []
-    supplierOptions.value = suppliers.value.slice(0, 12)
+    supplierOptions.value = companySuppliers(suppliers.value).slice(0, 12)
     const restored = restoreDraft(suppliers.value)
     if (!restored) {
       const last = sessionStorage.getItem('lastSupplier') || ''

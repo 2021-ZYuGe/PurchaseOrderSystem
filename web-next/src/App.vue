@@ -20,6 +20,9 @@
       <span>v{{ info.version || '—' }}</span>
       <span class="dot">·</span>
       <span class="dir" title="点击复制数据目录" @click="copyDataDir">数据目录：{{ info.data_dir || '—' }}</span>
+      <span class="dot">·</span>
+      <el-button v-if="!stopped" link type="danger" size="small" :loading="stopping" @click="shutdown">关闭系统</el-button>
+      <span v-else class="stopped">系统已关闭，可以关掉本窗口</span>
     </el-footer>
   </el-container>
 </template>
@@ -31,6 +34,9 @@ const info = reactive({ version: '', data_dir: '' })
 const stats = reactive({ products: 0, suppliers: 0, contracts: 0, updated: '' })
 const badge = ref('')
 const badgeTitle = ref('当前网页由本机这份系统提供')
+const stopping = ref(false)
+const stopped = ref(false)
+let aliveSource: EventSource | null = null
 
 onMounted(async () => {
   try {
@@ -70,6 +76,7 @@ onMounted(async () => {
     if (location.protocol === 'http:' || location.protocol === 'https:') {
       const cid = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
       const es = new EventSource('/__alive?id=' + cid)
+      aliveSource = es
       const bye = () => {
         try {
           const url = '/__bye?id=' + cid + '&t=' + Date.now()
@@ -91,6 +98,37 @@ async function copyDataDir() {
     await navigator.clipboard.writeText(info.data_dir)
   } catch {
     /* 剪贴板不可用就忽略 */
+  }
+}
+
+// 手动关闭：点一下后端立刻退出（不用等窗口关掉后的 6 秒）
+async function shutdown() {
+  if (stopping.value || stopped.value) return
+  try {
+    const st = await fetch('/api/sync_status', { cache: 'no-store' }).then((r) => r.json())
+    if (st?.data?.state === 'running' && !window.confirm('正在一键更新数据，现在关闭会中断这次导入。确定关闭系统？')) {
+      return
+    }
+  } catch {
+    /* 读不到状态就按直接关闭处理 */
+  }
+  stopping.value = true
+  try {
+    await fetch('/__stop', { method: 'POST', cache: 'no-store' })
+  } catch {
+    /* 服务可能已经停了 */
+  }
+  try {
+    aliveSource?.close()
+  } catch {
+    /* 忽略 */
+  }
+  stopping.value = false
+  stopped.value = true
+  try {
+    window.close()
+  } catch {
+    /* 浏览器不让脚本关窗就留给用户手动关 */
   }
 }
 </script>
@@ -170,5 +208,9 @@ body,
 
 .app-footer .dir {
   cursor: pointer;
+}
+
+.app-footer .stopped {
+  color: #c0392b;
 }
 </style>
