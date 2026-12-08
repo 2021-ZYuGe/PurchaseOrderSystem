@@ -85,7 +85,8 @@
   完成（2026-12-04）：`imported_contract_files` 新结构以 `contract_no` 为主键（path / file_size / mtime / updated_at，path 建索引）；`_write_imported_index` 按 S 去重写入（无单号跳过）；新增 `rebuild_imported_index`，同单号多副本取 `updated_at` 最新；作为**迁移 2** 接入 5.1 框架，`migrate` 自动先做 `.backup`。backend 副本与 `程序/工具/sqlite_store.py` 原件同步。验证：56 项测试全绿；副本迁移 684 → 682 行、唯一 S 682、合同 709 不变；真实库迁移后 contracts 709 / products 1061 / suppliers 155 / aliases 53 / categories 484 均不变，index 682 行 = 唯一单号 682，版本 [1,2]，迁移前备份已生成；新旧服务 `main_flow` 结果一致、订购清单与主体合同逐字节相同、合同文本一致
 - [x] 5.6 合同来源配置化与首次引导；验证：把配置置空时页面显示“未配置合同目录”，而不是“0 份待导入”
   完成（2026-12-04）：`contract_sources` 由配置注入 store 扫描器（`set_contract_sources`；空列表 = 明确未配置，`None` = 旧内置候选目录）；`load_config` 允许空列表（缺键、空项仍报错）；`/api/sync/pending` 增加 `configured` / `not_configured` / `message`；`/api/contract_status.pending` 增加 `未配置` / `配置说明`；旧页启动时顶部红色引导（`#configGuide`）并在合同卡提示，新下单页顶部 `el-alert` 提示。验证：空配置时旧页显示“未配置合同目录…”（无 JS 错误），新页 body 含同文案；`/api/contract_status` 未配置 True、待导入 0；`/api/sync/pending` 为 `configured=False, not_configured=True, message=…`；配置为一个空目录时未配置 False、已检查目录正确、待导入 0；58 项测试全绿
-- [ ] 5.7 数据体检命令：合并重名供应商、按正文校正名称、回填期限、回填甲方，全部幂等并输出前后对比；验证：在同一库上连续执行两次，第二次改动为 0
+- [x] 5.7 数据体检命令：合并重名供应商、按正文校正名称、回填期限、回填甲方，全部幂等并输出前后对比；验证：在同一库上连续执行两次，第二次改动为 0
+  完成（2026-12-04）：新增 `程序/工具/数据体检.py`——顺序调用四个既有工具（合并重名 → 按正文校正 → 回填期限 → 回填甲方），默认先 `.backup` 再写入，`--dry-run` 只预览；按六张表的内容哈希输出前后对比与 `REPORT` JSON。**修复快照误报**：`sqlite3.Row` 的 `repr` 含对象地址，必须先转 tuple 再哈希。验证：整份程序 + 数据副本连跑两次——两次 exit 0，第二次 `changed_tables: []`、六张表计数/哈希全不变（幂等）；工具摘要为合并 0、校正 0、期限 133 条（同值重写，内容不变）、甲方 0；每次生成备份
 - [ ] 5.8 启动器实现五步更新与回滚；验证：四类故障演练（断网、共享盘不可达、包损坏、迁移抛异常）全部退回旧版且可正常下单
 - [ ] 5.9 版本清单与灰度：`latest.json` 含 `paused`、`min_version`、`channel`；验证：把 `paused` 置 true 后，beta 机器不再安装
 - [ ] 5.10 页脚显示版本与数据目录，崩溃自动落盘；验证：人为制造一次未捕获异常，`数据/日志/` 下出现 crash 文件且含堆栈与版本
