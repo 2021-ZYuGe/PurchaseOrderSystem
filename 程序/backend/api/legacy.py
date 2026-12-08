@@ -10,6 +10,7 @@ from typing import Optional
 from fastapi import APIRouter, Body
 from fastapi.responses import JSONResponse
 
+from backend.core import store
 from backend.repositories import documents as doc_repo
 from backend.services import legacy as service
 
@@ -111,3 +112,13 @@ def sync_status_post() -> JSONResponse:
 def save_supplier(payload: Optional[dict] = Body(None)) -> JSONResponse:
     return _guard('/api/save_supplier',
                   lambda: {'ok': bool(service.save_supplier(payload or {}))})
+
+
+@router.api_route('/__rebuild', methods=['GET', 'POST'])
+def rebuild_cache() -> JSONResponse:
+    """旧页面的缓存重建入口；新架构下保留同一语义，供排障脚本调用。"""
+    try:
+        store.export_data_js()
+        return _json({'ok': True})
+    except Exception as e:
+        return _json({'ok': False, 'error': str(e)})

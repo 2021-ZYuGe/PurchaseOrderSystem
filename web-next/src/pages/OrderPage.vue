@@ -21,6 +21,14 @@
       :description="pendingMessage || '请在 配置/本机.json 的 contract_sources 中填写至少一个合同目录，保存后刷新页面。'"
       show-icon
     />
+    <el-alert
+      v-if="emptyData"
+      type="error"
+      :closable="false"
+      title="产品库或供应商为空"
+      description="请先导入合同（合同来源目录 → 一键更新），或检查数据库是否完整；页面不会显示虚假的 0 条结果。"
+      show-icon
+    />
 
     <el-card class="block">
       <template #header><span class="step">1</span>选择供应商</template>
@@ -77,10 +85,21 @@
       </div>
       <div class="hint">{{ partyHint }}</div>
       <div class="hint">日期取自合同正文“已于…签订《购销框架合同》”一句。本次下单只需出《产品订购清单》，清单内自动引用该日期，无需重复签约主体合同。</div>
-      <div v-if="freshness && !pendingUnconfigured" class="hint">
-        数据更新 {{ (freshness.data_updated_at || '').slice(0, 16) }} · 待导入 {{ pendingCount }} 份
-      </div>
-      <div v-else-if="pendingUnconfigured" class="hint warn-text">{{ pendingMessage }}</div>
+      <div v-if="pendingUnconfigured" class="hint warn-text">{{ pendingMessage }}</div>
+      <template v-else-if="freshness">
+        <div class="hint">
+          数据更新 {{ (freshness.data_updated_at || '').slice(0, 16) }} · 合同台账 {{ freshness.contract_records }} 份 · 已收录 {{ pendingImported }} 个文件
+        </div>
+        <div v-if="pendingCount" class="hint warn-text">
+          发现 {{ pendingCount }} 份新合同还没导入<template v-if="pendingLatest">（最新 {{ String(pendingLatest).slice(0, 10) }}）</template>
+          <el-button link type="primary" :loading="syncing" @click="startSync">立即更新</el-button>
+          <span v-if="syncMessage"> · {{ syncMessage }}</span>
+        </div>
+        <div v-else-if="pendingUnavailable.length" class="hint">
+          合同来源目录未连接：{{ pendingUnavailable[0] }}
+        </div>
+        <div v-else-if="pendingCheckedAt" class="hint">已核对合同来源目录，没有未导入的新合同。</div>
+      </template>
     </el-card>
 
     <el-card v-if="supplier" class="block">
@@ -99,7 +118,7 @@
         >
           <el-option v-for="p in productOptions" :key="p.id" :label="p.name" :value="p.id">
             <div class="opt">
-              <b>{{ p.name }}</b>
+              <b v-html="hl(p.name)"></b>
               <span class="hint">{{ p.spec || '—' }}<template v-if="p.price_history?.length"> · 历史价 ¥{{ p.price_history.join('/¥') }}</template> · 下单 {{ p.order_count }} 次</span>
             </div>
           </el-option>
@@ -211,11 +230,15 @@ import { ElMessage } from 'element-plus'
 import {
   fetchContractStatus,
   fetchExpiry,
+  fetchProductCount,
   fetchSuppliers,
+  fetchSyncStatus,
+  postJson,
   searchProducts,
   type ExpiryData,
   type ExpiryItem,
   type Freshness,
+  type LegacyPending,
   type Product,
   type Supplier,
 } from '../api/client'
@@ -248,6 +271,17 @@ const THRESHOLD_KEY = 'payThreshold'
 const norm = (s: string | undefined | null) => (s || '').toLowerCase().replace(/\s+/g, '')
 const fmt = (n: number) => n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
+function hl(text: string): string {
+  const escapeHtml = (s: string) => s
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const src = String(text || '')
+  const q = productQuery.value.trim().toLowerCase()
+  if (!q) return escapeHtml(src)
+  const idx = src.toLowerCase().indexOf(q)
+  if (idx < 0) return escapeHtml(src)
+  return escapeHtml(src.slice(0, idx)) + '<mark>' + escapeHtml(src.slice(idx, idx + q.length)) + '</mark>' + escapeHtml(src.slice(idx + q.length))
+}
+
 const suppliers = ref<Supplier[]>([])
 const supplierName = ref('')
 const activeSupplierName = ref('')
@@ -255,6 +289,7 @@ const supplier = computed(() => suppliers.value.find((s) => s.name === supplierN
 const supplierOptions = ref<Supplier[]>([])
 
 const productPick = ref('')
+const productQuery = ref('')
 const productOptions = ref<Product[]>([])
 const prodLoading = ref(false)
 
@@ -355,6 +390,14 @@ const freshness = ref<Freshness | null>(null)
 const pendingCount = ref(0)
 const pendingUnconfigured = ref(false)
 const pendingMessage = ref('')
+const pendingLatest = ref('')
+const pendingSample = ref<string[]>([])
+const pendingUnavailable = ref<string[]>([])
+const pendingImported = ref(0)
+const pendingCheckedAt = ref('')
+const syncing = ref(false)
+const syncMessage = ref('')
+const emptyData = ref(false)
 const partyAAuto = ref('')
 const badgeCount = computed(() => {
   const c = expiryData.value?.counts || {}
@@ -391,9 +434,15 @@ async function loadExpiry() {
     const st = await fetchContractStatus()
     if (st.ok && st.data) {
       freshness.value = st.data.freshness || null
-      pendingCount.value = st.data.pending?.pending_count || 0
-      pendingUnconfigured.value = !!st.data.pending?.未配置
-      pendingMessage.value = st.data.pending?.配置说明 || ''
+      const p = (st.data.pending || {}) as LegacyPending
+      pendingCount.value = p.待导入数量 ?? p.pending_count ?? 0
+      pendingUnconfigured.value = !!p.未配置
+      pendingMessage.value = p.配置说明 || ''
+      pendingLatest.value = p.最新日期 || ''
+      pendingSample.value = p.待导入样例 || []
+      pendingUnavailable.value = p.不可用目录 || []
+      pendingImported.value = st.data.freshness?.imported_files || 0
+      pendingCheckedAt.value = p.检查时间 || ''
     }
   } catch {
     /* 新鲜度读不到就留空 */
@@ -414,11 +463,15 @@ const contractTitle = computed(() => {
   return '该供应商走月结模式（无框架合同）'
 })
 const contractTone = computed(() => {
+  const count = supplier.value?.contract_count || supplier.value?.history_count || 0
   const end = currentExpiry.value?.到期日
-  if (!end) return ''
-  const dl = daysLeft(end)
-  if (dl !== null && dl <= 7) return 'tone-red'
-  return ''
+  if (end) {
+    const dl = daysLeft(end)
+    if (dl !== null && dl <= 7) return 'tone-red'
+  }
+  if (supplier.value?.main_contract_date) return 'tone-green'
+  if (count) return 'tone-amber'
+  return 'tone-blue'
 })
 const partyHint = computed(() => {
   if (!supplier.value) return ''
@@ -467,6 +520,44 @@ function onVisible() {
   if (!document.hidden) loadExpiry()
 }
 
+async function startSync() {
+  if (syncing.value) return
+  syncing.value = true
+  syncMessage.value = '正在启动…'
+  try {
+    const r = await postJson<{ ok: boolean; error?: string; total?: number }>('/api/sync_contracts', {})
+    if (!r.ok) {
+      syncing.value = false
+      syncMessage.value = ''
+      ElMessage.warning(r.error || '没有检测到需要导入的新合同')
+      return
+    }
+    syncMessage.value = `正在解析 ${r.total || 0} 份合同…`
+    const timer = window.setInterval(async () => {
+      try {
+        const st = await fetchSyncStatus()
+        const d = st.data || { state: '', message: '' }
+        if (d.message) syncMessage.value = d.message
+        if (d.state === 'done') {
+          clearInterval(timer)
+          syncing.value = false
+          ElMessage.success(d.message || '更新完成')
+          setTimeout(() => location.reload(), 700)
+        } else if (d.state === 'error') {
+          clearInterval(timer)
+          syncing.value = false
+          ElMessage.error(d.message || '更新失败')
+        }
+      } catch {
+        /* 网络抖动下一轮再试 */
+      }
+    }, 1500)
+  } catch (e) {
+    syncing.value = false
+    ElMessage.error((e as Error).message)
+  }
+}
+
 function loadThreshold(): number {
   const v = parseFloat(localStorage.getItem(THRESHOLD_KEY) || '')
   return Number.isFinite(v) && v >= 0 ? v : 70000
@@ -505,6 +596,7 @@ function onSupplierChange(name: string) {
 
 async function searchProductsRemote(q: string) {
   const ql = q.trim()
+  productQuery.value = ql
   if (!ql) {
     productOptions.value = []
     return
@@ -736,6 +828,17 @@ onMounted(async () => {
       }
     }
     draftReady.value = true
+    try {
+      const pc = await fetchProductCount()
+      emptyData.value = suppliers.value.length === 0 || (pc.total || 0) === 0
+    } catch {
+      /* 计数失败不阻塞下单 */
+    }
+    const qs = new URLSearchParams(location.search)
+    const hashQ = location.hash.includes('?') ? new URLSearchParams(location.hash.split('?')[1]) : null
+    if (qs.get('expiry') === '1' || hashQ?.get('expiry') === '1') {
+      expiryOpen.value = true
+    }
   } catch (e) {
     ElMessage.error((e as Error).message)
   }
@@ -916,6 +1019,23 @@ onUnmounted(() => {
 
 .contract-card.tone-red {
   background: #fdecea;
+}
+
+.contract-card.tone-green {
+  background: #e8f5e9;
+}
+
+.contract-card.tone-amber {
+  background: #fff8e1;
+}
+
+.contract-card.tone-blue {
+  background: #eef4fc;
+}
+
+mark {
+  background: #fff3a3;
+  padding: 0 1px;
 }
 
 .cb-title {

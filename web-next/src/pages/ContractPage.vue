@@ -226,7 +226,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 
 import {
   fetchArchive,
@@ -453,15 +453,33 @@ function fieldValue(key: string): string {
   return String((form as Record<string, string>)[key] || '')
 }
 
+function focusFirstMissing(key: string, label: string) {
+  nextTick(() => {
+    const labels = Array.from(document.querySelectorAll('.contract-page label')) as HTMLLabelElement[]
+    const target = label.replace(/\s+/g, '')
+    for (const el of labels) {
+      if ((el.textContent || '').replace(/\s+/g, '').includes(target)) {
+        const input = el.closest('.field')?.querySelector('input') as HTMLInputElement | null
+        if (input) {
+          input.focus()
+          input.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        }
+        return
+      }
+    }
+  })
+}
+
 function validate(): boolean {
   if (!b.bank_name.trim() && b.name.trim()) b.bank_name = b.name.trim()
-  const missing = (REQUIRED[type.value] || [])
-    .filter(([k]) => !fieldValue(k).trim())
-    .map(([, label]) => label)
+  const missingItems = (REQUIRED[type.value] || []).filter(([k]) => !fieldValue(k).trim())
+  const missing = missingItems.map(([, label]) => label)
   if (missing.length) {
     msg.cls = 'err'
     msg.text = '以下必填项还没填（对应模板里的黄色高亮）：' + missing.join('、')
     msg.todo = []
+    const first = missingItems[0]
+    if (first) focusFirstMissing(first[0], first[1])
     return false
   }
   if (type.value !== 'dropship') {

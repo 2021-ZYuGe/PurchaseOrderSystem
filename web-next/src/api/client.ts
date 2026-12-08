@@ -7,12 +7,28 @@ export type SupplierList = components['schemas']['SupplierList']
 export type ProductList = components['schemas']['ProductList']
 export type Freshness = components['schemas']['Freshness']
 export type SyncPending = components['schemas']['SyncPending']
+export type LegacyPending = SyncPending & {
+  未配置?: boolean
+  配置说明?: string
+  已配置?: boolean
+  待导入数量?: number
+  最新日期?: string
+  待导入样例?: string[]
+  不可用目录?: string[]
+  检查时间?: string
+}
+
 export type LegacyContractStatus = {
   ok: boolean
-  data?: {
-    freshness?: Freshness
-    pending?: SyncPending & { 未配置?: boolean; 配置说明?: string; 已配置?: boolean }
-  }
+  data?: { freshness?: Freshness; pending?: LegacyPending }
+}
+
+export type SyncState = {
+  state: string
+  message: string
+  total?: number
+  started?: string
+  finished?: string
 }
 
 export type ArchiveSupplier = {
@@ -106,6 +122,10 @@ export const searchProducts = (q: string, limit = 20) =>
   getJson<ProductList>(`/api/products?q=${encodeURIComponent(q)}&limit=${limit}`)
 
 export const fetchContractStatus = () => getJson<LegacyContractStatus>('/api/contract_status')
+
+export const fetchSyncStatus = () => getJson<{ ok: boolean; data?: SyncState }>('/api/sync_status')
+
+export const fetchProductCount = () => getJson<{ total: number }>('/api/products?limit=1')
 
 export const fetchArchive = () => postJson<OkResp<Archive>>('/api/archive', {})
 
