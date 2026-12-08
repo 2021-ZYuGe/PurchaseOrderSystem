@@ -8,6 +8,7 @@
 - Node：本机 `D:\nodejs`（v26.13.1 / npm 11.20.0）；PowerShell 里用 `npm.cmd`。
 - 页面还没开始，阶段 3 才做 Vue 3 + Vite + TS + Element Plus。
 - 4.1 已完成：两页骨架（hash 路由 `/` 下单、`/contract` 合同）。`npm.cmd run build` 产出 `dist/`；后端设 `CAIGOU_STATIC_DIR=<项目根>\web-next\dist` 即可托管新版（默认仍托管旧 `web/`，两种前端并存）。
+- 4.2 已完成：下单页（供应商 / 产品搜索、加行与编辑、付款门槛、汇总 / 甲方 / 送货、导出清单）。导出模块 `src/order/docx.ts` 从旧 `web/app.js` 的 DocxBuilder 移植，新旧导出 docx 逐字节相同。合同提示卡 / 到期面板 / 自动预选 / 下单页主体合同导出尚未迁入（见 tasks 4.3/4.4）。
 
 规划内容：
 - Vue 3 + Vite + TypeScript + Element Plus

@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.api import contracts, documents, legacy, orders, products, suppliers, sync, system
 from backend.api.runtime import router as runtime_router
 from backend.errors import RequestIDMiddleware, install_error_handlers
-from backend.runtime import WEB_DIR
+from backend.runtime import LEGACY_WEB_DIR, WEB_DIR
 
 _log = logging.getLogger('backend')
 
@@ -40,6 +40,11 @@ def create_app(config, mount_static=True) -> FastAPI:
                    include_in_schema=False)
     def _api_not_found(rest: str):
         raise HTTPException(status_code=404, detail='接口不存在')
+
+    # 阶段 3：新页面托管在 dist 时，产品图片仍来自旧 web/图片
+    _images = LEGACY_WEB_DIR / '图片'
+    if _images.is_dir():
+        app.mount('/图片', StaticFiles(directory=_images), name='images')
 
     if mount_static and Path(WEB_DIR).is_dir():
         app.mount('/', StaticFiles(directory=WEB_DIR, html=True), name='web')

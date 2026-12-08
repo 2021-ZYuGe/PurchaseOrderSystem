@@ -1,11 +1,581 @@
 <template>
-  <el-card>
-    <template #header><span>下单页（骨架）</span></template>
-    <el-alert
-      type="info"
-      :closable="false"
-      title="阶段 3 · 4.1 只搭布局与路由；下单流程在后续任务按功能清单逐项迁入。"
-      show-icon
-    />
-  </el-card>
+  <div class="order-page">
+    <el-card class="block">
+      <template #header><span class="step">1</span>选择供应商</template>
+      <div class="row">
+        <el-select
+          v-model="supplierName"
+          filterable
+          :filter-method="filterSuppliers"
+          placeholder="输入供应商名称（支持模糊搜索）"
+          no-data-text="无匹配结果"
+          class="grow"
+          @change="onSupplierChange"
+        >
+          <el-option v-for="s in supplierOptions" :key="s.id" :label="s.name" :value="s.name">
+            <div class="opt">
+              <b>{{ s.name }}</b>
+              <span class="hint">产品 {{ s.product_count }} 个<template v-if="s.phone"> · 电话 {{ s.phone }}</template><template v-if="s.latest_sign_date"> · 最近签约 {{ s.latest_sign_date }}</template></span>
+            </div>
+          </el-option>
+        </el-select>
+        <div v-if="supplier" class="picked">
+          <b>{{ supplier.name }}</b>
+          <span class="tag">产品 {{ supplier.product_count }} 个</span>
+          <div class="hint">{{ supplier.phone ? '📞 ' + supplier.phone : '' }}</div>
+        </div>
+      </div>
+    </el-card>
+
+    <el-card v-if="supplier" class="block">
+      <template #header><span class="step">2</span>选择产品</template>
+      <div class="row">
+        <el-select
+          v-model="productPick"
+          filterable
+          remote
+          :remote-method="searchProductsRemote"
+          :loading="prodLoading"
+          placeholder="输入产品名称搜索，可添加多个产品"
+          no-data-text="输入关键词搜索产品"
+          class="grow"
+          @change="onProductPick"
+        >
+          <el-option v-for="p in productOptions" :key="p.id" :label="p.name" :value="p.id">
+            <div class="opt">
+              <b>{{ p.name }}</b>
+              <span class="hint">{{ p.spec || '—' }}<template v-if="p.price_history?.length"> · 历史价 ¥{{ p.price_history.join('/¥') }}</template> · 下单 {{ p.order_count }} 次</span>
+            </div>
+          </el-option>
+        </el-select>
+        <span class="hint">已选 {{ items.length }} 个产品</span>
+      </div>
+    </el-card>
+
+    <el-card v-if="items.length" class="block">
+      <template #header><span class="step">3</span>核对产品与金额</template>
+      <el-table :data="items" size="small" class="items">
+        <el-table-column label="商品名称" min-width="220">
+          <template #default="{ row }">
+            <b>{{ row.name }}</b>
+            <div v-if="row.history.length" class="hint">历史价: {{ row.history.slice(0, 3).map((v: number) => '¥' + v).join(' / ') }}</div>
+            <div v-if="row.images.length > 1" class="hint">共 {{ row.images.length }} 张图，点右上角 ⇄ 切换</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="商品图片" width="96">
+          <template #default="{ row }">
+            <div class="thumb-wrap">
+              <img v-if="row.image" :src="imgSrc(row.image)" class="thumb" @click="preview(row.image)" />
+              <div v-else class="thumb noimg">无图</div>
+              <button v-if="row.images.length > 1" class="img-switch" title="切换图片" @click="cycleImg(row.key)">⇄</button>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="规格" width="140">
+          <template #default="{ row }"><span class="hint">{{ row.spec || '—' }}</span></template>
+        </el-table-column>
+        <el-table-column label="单价（元）" width="120">
+          <template #default="{ row }"><el-input v-model="row.price" type="number" step="0.01" min="0" placeholder="0.00" /></template>
+        </el-table-column>
+        <el-table-column label="数量" width="100">
+          <template #default="{ row }"><el-input v-model="row.qty" type="number" step="1" min="0" placeholder="0" /></template>
+        </el-table-column>
+        <el-table-column label="总金额" width="120">
+          <template #default="{ row }"><span class="amt">{{ amount(row) ? fmt(amount(row)) : '—' }}</span></template>
+        </el-table-column>
+        <el-table-column label="备注" min-width="200">
+          <template #default="{ row }"><el-input v-model="row.remark" :placeholder="DEFAULT_REMARK" /></template>
+        </el-table-column>
+        <el-table-column width="56">
+          <template #default="{ $index }"><el-button link type="danger" @click="removeItem($index)">✕</el-button></template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
+    <el-card v-if="items.length" class="block">
+      <template #header><span class="step">4</span>付款方式</template>
+      <div class="row">
+        <label>预付款起订金额</label>
+        <el-input-number v-model="threshold" :min="0" :step="1000" controls-position="right" @change="onThreshold" />
+        <span class="hint">存本机浏览器，不跟数据走</span>
+      </div>
+      <el-radio-group v-model="pay" class="pay-modes">
+        <el-radio-button value="full">全额付款</el-radio-button>
+        <el-radio-button value="p30" :disabled="belowThreshold">30% 预付 + 70% 尾款</el-radio-button>
+        <el-radio-button value="p50" :disabled="belowThreshold">50% 预付 + 50% 尾款</el-radio-button>
+      </el-radio-group>
+      <el-alert v-if="items.length" :type="belowThreshold ? 'warning' : 'info'" :closable="false" :title="payNote" show-icon />
+    </el-card>
+
+    <el-card v-if="items.length" class="block">
+      <template #header><span class="step">5</span>汇总与甲方</template>
+      <div class="total-line">总金额：<b class="total">{{ fmt(total) }} 元</b></div>
+      <div class="pay-detail">{{ payDetail }}</div>
+      <div class="row">
+        <label>甲方（我方）</label>
+        <el-select v-model="partyAName" class="party-select" @change="onPartyAChange">
+          <el-option v-for="p in PARTY_A_LIST" :key="p.name" :label="p.name" :value="p.name" />
+        </el-select>
+        <el-input v-model="partyACode" readonly class="code" />
+      </div>
+      <div class="row">
+        <label>联系人</label>
+        <el-input v-model="partyAInfo.contact" @input="savePartyA" />
+        <label>电话</label>
+        <el-input v-model="partyAInfo.tel" @input="savePartyA" />
+      </div>
+      <div class="row">
+        <label>邮箱</label>
+        <el-input v-model="partyAInfo.email" @input="savePartyA" />
+        <label>地址</label>
+        <el-input v-model="partyAInfo.addr" @input="savePartyA" />
+      </div>
+      <div class="row">
+        <label>送货地址</label>
+        <el-input v-model="deliveryAddr" :placeholder="'留空则用默认：' + DELIVERY_ADDR_DEFAULT" class="grow" />
+      </div>
+      <div class="hint">地址只在这一单临时改，留空用默认地址；交货时间固定印 {{ ORDER_DELIVERY_YEAR }} 年，月/日导出后手填</div>
+      <div class="row actions">
+        <el-button type="primary" :loading="exporting" @click="exportDoc">导出订购清单（日常下单）</el-button>
+        <el-button @click="clearAll">清空重来</el-button>
+      </div>
+    </el-card>
+
+    <el-dialog v-model="imgPreview" title="图片预览" width="520px">
+      <img v-if="previewSrc" :src="previewSrc" style="width: 100%" />
+    </el-dialog>
+  </div>
 </template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
+
+import { fetchSuppliers, searchProducts, type Product, type Supplier } from '../api/client'
+import { buildOrderDoc, DEFAULT_REMARK, DELIVERY_ADDR_DEFAULT, ORDER_DELIVERY_YEAR } from '../order/docx'
+import {
+  ORDER_PARTY_KEY,
+  PARTY_A_CODES,
+  PARTY_A_DEFAULT,
+  PARTY_A_LIST,
+  partyAInfoOf,
+  savePartyAInfo,
+  type PartyAInfo,
+} from '../order/party'
+
+type OrderItem = {
+  key: string
+  name: string
+  spec: string
+  image: string
+  images: string[]
+  price: string
+  qty: string
+  remark: string
+  history: number[]
+}
+
+const THRESHOLD_KEY = 'payThreshold'
+const norm = (s: string | undefined | null) => (s || '').toLowerCase().replace(/\s+/g, '')
+const fmt = (n: number) => n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+const suppliers = ref<Supplier[]>([])
+const supplierName = ref('')
+const activeSupplierName = ref('')
+const supplier = computed(() => suppliers.value.find((s) => s.name === supplierName.value) || null)
+const supplierOptions = ref<Supplier[]>([])
+
+const productPick = ref('')
+const productOptions = ref<Product[]>([])
+const prodLoading = ref(false)
+
+const items = ref<OrderItem[]>([])
+const exported = ref(false)
+const pay = ref<'full' | 'p30' | 'p50' | ''>('')
+const threshold = ref(loadThreshold())
+
+const partyAName = ref(localStorage.getItem(ORDER_PARTY_KEY) || PARTY_A_DEFAULT)
+const partyAInfo = ref<PartyAInfo>(partyAInfoOf(partyAName.value))
+const partyACode = computed(() => PARTY_A_CODES[partyAName.value] || '')
+const deliveryAddr = ref('')
+
+const imgPreview = ref(false)
+const previewSrc = ref('')
+const exporting = ref(false)
+
+function loadThreshold(): number {
+  const v = parseFloat(localStorage.getItem(THRESHOLD_KEY) || '')
+  return Number.isFinite(v) && v >= 0 ? v : 70000
+}
+
+function filterSuppliers(q: string) {
+  const ql = norm(q)
+  supplierOptions.value = suppliers.value
+    .filter((s) => norm(s.name).includes(ql))
+    .slice(0, 12)
+}
+
+function onSupplierChange(name: string) {
+  if (items.value.length) {
+    if (!exported.value) {
+      if (!window.confirm('换供应商会清空已选产品、单价和付款方式，继续？')) {
+        supplierName.value = activeSupplierName.value
+        return
+      }
+    }
+    resetOrder()
+  }
+  activeSupplierName.value = name
+  const s = suppliers.value.find((x) => x.name === name)
+  if (s) {
+    try {
+      sessionStorage.setItem('lastSupplier', s.name)
+    } catch {
+      /* 忽略存储失败 */
+    }
+    productOptions.value = []
+    productPick.value = ''
+  }
+}
+
+async function searchProductsRemote(q: string) {
+  const ql = q.trim()
+  if (!ql) {
+    productOptions.value = []
+    return
+  }
+  prodLoading.value = true
+  try {
+    const res = await searchProducts(ql, 20)
+    const mine = supplier.value?.name
+    productOptions.value = [...(res.items || [])].sort((a, b) => {
+      const sa = a.suppliers?.includes(mine || '') ? 1 : 0
+      const sb = b.suppliers?.includes(mine || '') ? 1 : 0
+      return sb - sa || (b.image ? 1 : 0) - (a.image ? 1 : 0) || (b.order_count || 0) - (a.order_count || 0)
+    })
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  } finally {
+    prodLoading.value = false
+  }
+}
+
+function onProductPick(id: string) {
+  const p = productOptions.value.find((x) => x.id === id)
+  if (p) addProduct(p)
+  productPick.value = ''
+}
+
+function addProduct(p: Product) {
+  if (items.value.some((i) => i.key === p.id)) return
+  const images = [p.image, ...(p.alt_images || [])].filter(Boolean) as string[]
+  items.value.push({
+    key: p.id,
+    name: p.name,
+    spec: p.spec || '',
+    image: images[0] || '',
+    images,
+    price: p.price_history?.length ? String(p.price_history[0]) : '',
+    qty: '',
+    remark: DEFAULT_REMARK,
+    history: p.price_history || [],
+  })
+}
+
+function cycleImg(key: string) {
+  const it = items.value.find((i) => i.key === key)
+  if (!it || it.images.length < 2) return
+  const i = it.images.indexOf(it.image)
+  it.image = it.images[(i + 1) % it.images.length]
+}
+
+function removeItem(index: number) {
+  items.value.splice(index, 1)
+}
+
+function amount(it: OrderItem): number {
+  return (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 0)
+}
+
+const total = computed(() => items.value.reduce((s, it) => s + amount(it), 0))
+const belowThreshold = computed(() => total.value < threshold.value)
+const payNote = computed(() => {
+  if (!total.value) return ''
+  if (belowThreshold.value) {
+    return `当前总金额 ${fmt(total.value)} 元 ＜ ${threshold.value.toLocaleString('zh-CN', { maximumFractionDigits: 0 })} 元，未达到预付款起订金额，只能全额付款。`
+  }
+  return `当前总金额 ${fmt(total.value)} 元 ≥ ${threshold.value.toLocaleString('zh-CN', { maximumFractionDigits: 0 })} 元，可选择 30% 或 50% 预付款方式。`
+})
+const payDetail = computed(() => {
+  const t = total.value
+  if (!t) return ''
+  if (belowThreshold.value) return `付款方案：全额付款 ¥${fmt(t)}`
+  if (pay.value === 'p30') return `付款方案：预付款 ¥${fmt(t * 0.3)}（30%），尾款 ¥${fmt(t * 0.7)}（70%）`
+  if (pay.value === 'p50') return `付款方案：预付款 ¥${fmt(t * 0.5)}（50%），尾款 ¥${fmt(t * 0.5)}（50%）`
+  return `付款方案：全额付款 ¥${fmt(t)}`
+})
+
+// 低于门槛强制全款；空单就置全款（与旧页面一致）；跨过门槛后不自动改，由用户点 30%/50%
+watch(
+  belowThreshold,
+  (below) => {
+    if (below) pay.value = 'full'
+  },
+  { immediate: true },
+)
+
+function onThreshold(v: number | undefined) {
+  const n = Number.isFinite(v) ? Math.max(0, Number(v)) : 0
+  threshold.value = n
+  localStorage.setItem(THRESHOLD_KEY, String(n))
+}
+
+function onPartyAChange(name: string) {
+  localStorage.setItem(ORDER_PARTY_KEY, name)
+  partyAInfo.value = partyAInfoOf(name)
+}
+
+function savePartyA() {
+  savePartyAInfo(partyAName.value, partyAInfo.value)
+}
+
+function resetOrder() {
+  items.value = []
+  pay.value = ''
+  exported.value = false
+  deliveryAddr.value = ''
+  productPick.value = ''
+  productOptions.value = []
+}
+
+function clearAll() {
+  if (!window.confirm('确定清空当前订单？')) return
+  resetOrder()
+  supplierName.value = ''
+  activeSupplierName.value = ''
+  try {
+    sessionStorage.removeItem('lastSupplier')
+  } catch {
+    /* 忽略 */
+  }
+}
+
+function imgSrc(file: string) {
+  return `/图片/${encodeURIComponent(file)}`
+}
+
+function preview(file: string) {
+  previewSrc.value = imgSrc(file)
+  imgPreview.value = true
+}
+
+async function exportDoc() {
+  if (!supplier.value) {
+    ElMessage.warning('请先选择供应商')
+    return
+  }
+  if (!items.value.length) {
+    ElMessage.warning('请先添加产品')
+    return
+  }
+  if (!pay.value) {
+    ElMessage.warning('请选择付款方式')
+    return
+  }
+  exporting.value = true
+  try {
+    const group = supplier.value.parties?.find((g) => g.name === partyAName.value)
+    const mainDate = (group?.main_date || supplier.value.main_contract_date || '') as string
+    const { blob, filename } = await buildOrderDoc({
+      supplierName: supplier.value.name,
+      partyAName: partyAName.value,
+      mainDate,
+      items: items.value.map((it) => ({
+        name: it.name,
+        spec: it.spec,
+        qty: it.qty,
+        price: it.price,
+        remark: it.remark,
+        image: it.image,
+        amount: amount(it),
+      })),
+      deliveryAddr: (deliveryAddr.value || '').trim() || DELIVERY_ADDR_DEFAULT,
+      payMode: belowThreshold.value ? 'full' : pay.value,
+      total: total.value,
+    })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = filename
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000)
+    exported.value = true
+    ElMessage.success('订购清单已导出')
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  } finally {
+    exporting.value = false
+  }
+}
+
+function applyInfo(name: string) {
+  partyAInfo.value = partyAInfoOf(name)
+}
+
+onMounted(async () => {
+  try {
+    const res = await fetchSuppliers(200)
+    suppliers.value = res.items || []
+    supplierOptions.value = suppliers.value.slice(0, 12)
+    const last = sessionStorage.getItem('lastSupplier') || ''
+    if (last && suppliers.value.some((s) => s.name === last)) {
+      supplierName.value = last
+      activeSupplierName.value = last
+    }
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
+  partyAInfo.value = partyAInfoOf(partyAName.value)
+  if (!PARTY_A_LIST.some((p) => p.name === partyAName.value)) {
+    partyAName.value = PARTY_A_DEFAULT
+    applyInfo(PARTY_A_DEFAULT)
+  }
+})
+</script>
+
+<style scoped>
+.order-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #1f3a5f;
+  color: #fff;
+  font-size: 12px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+
+.grow {
+  flex: 1;
+  min-width: 280px;
+}
+
+.opt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.4;
+}
+
+.hint {
+  color: #8a94a6;
+  font-size: 12px;
+}
+
+.picked {
+  background: #eef4fc;
+  padding: 8px 12px;
+  border-radius: 8px;
+  min-width: 220px;
+}
+
+.tag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: #e3ecf8;
+  color: #2b5a90;
+  font-size: 12px;
+}
+
+.items {
+  margin-top: 6px;
+}
+
+.thumb-wrap {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+
+.thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+  cursor: zoom-in;
+  background: #f5f7fa;
+}
+
+.noimg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #c0c8d2;
+  font-size: 10px;
+}
+
+.img-switch {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background: #1f3a5f;
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.amt {
+  font-weight: 600;
+}
+
+.pay-modes {
+  margin: 8px 0 10px;
+}
+
+.total-line {
+  margin: 4px 0;
+}
+
+.total {
+  font-size: 20px;
+  color: #c0392b;
+}
+
+.pay-detail {
+  color: #3a4a5c;
+  margin-bottom: 8px;
+}
+
+.party-select {
+  width: 320px;
+}
+
+.code {
+  width: 220px;
+}
+
+.actions {
+  margin-top: 16px;
+}
+</style>

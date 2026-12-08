@@ -16,6 +16,7 @@ if str(_TOOLS) not in sys.path:
 from paths import ROOT, WEB_DIR as _WEB_DIR  # noqa: E402  唯一路径定义见 工具/paths.py
 
 # 阶段 3 期间新旧前端并存：默认托管旧 web/，设 CAIGOU_STATIC_DIR 可指向 web-next/dist
+LEGACY_WEB_DIR = Path(_WEB_DIR)
 WEB_DIR = Path(os.environ.get('CAIGOU_STATIC_DIR') or _WEB_DIR)
 
 _LOCK = threading.Lock()
