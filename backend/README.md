@@ -2,19 +2,19 @@
 
 重构后的服务端，前后端分离中的“后端”。只提供 JSON 接口，不返回 HTML。
 
-当前状态（2026-12-04）：
-- 阶段 1 已完成：`core/` 里有三份副本（`store.py`、`contract_parser.py`、`docgen.py`），与 `工具/` 下的原件并存，入口仍走旧服务。
-- 依赖已就绪：内置 `运行环境`（Python 3.13）已装 FastAPI / uvicorn / click，版本钉在 `requirements.txt`。**不要用 `D:\Python315` 装**——3.15 的轮子在 3.13 上用不了。
-- 阶段 2 进行中：3.1–3.6 已完成（FastAPI 骨架、统一错误、资源路由、旧接口兼容、静态托管与单进程启动）。
+当前状态（2026-12-08）：
+- 目录已重排：本目录在项目根的 `backend/`；前端源码在 `frontend/`，运维脚本在 `scripts/`。
+- `core/` 里有三份副本（`store.py`、`contract_parser.py`、`docgen.py`），与 `scripts/` 下的原件并存；`contract_parser.py` 与 `scripts/_工具_生成数据库.py` 必须逐字节相同。
+- 依赖：内置 `runtime/`（Python 3.13）已装 FastAPI / uvicorn / click，版本钉在 `requirements.txt`。**不要用 `D:\Python315` 装**——3.15 的轮子在 3.13 上用不了。
 
-启动（在 `程序/` 目录）：
-- 双击 `start_backend.bat`：单进程、自动开浏览器；端口取配置，被占用时拒绝启动（不抢旧系统）
-- 等价命令：`运行环境\python.exe -m backend.serve`
-- 开发时也可以：`运行环境\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8899`
+启动（在项目根目录）：
+- 双击 `start.bat`：单进程、自动开浏览器；端口取配置，被占用时拒绝启动（不抢旧系统）
+- 等价命令：`runtime\python.exe -m backend.serve`
+- 开发时也可以：`runtime\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8899`
 
-后端托管前端在 `/`（`web/` 目录，当前为新 UI 构建产物；旧页已归档到 `归档/旧版页面`）；运行时接口：`/__ping`、`/__alive`、`/__bye`、`/__stop`。页面全关约 6 秒后服务自动退出（一键更新中不退出）。`/图片` 与 `/_生成合同` 始终来自 `web/`。
+后端托管前端在 `/`（`frontend/dist/`，构建产物）；运行时接口：`/__ping`、`/__alive`、`/__bye`、`/__stop`。页面全关约 6 秒后服务自动退出（一键更新中不退出）。`/图片`、`/_生成合同`、`/data.js`、`/favicon.ico` 始终来自 `static/`。
 
-配置：照项目根的 `配置/本机.example.json` 建 `配置/本机.json`（不进 git）；也可用环境变量 `CAIGOU_CONFIG`、`CAIGOU_PORT`、`CAIGOU_MACHINE_NAME`。缺文件、JSON 坏了、缺 `contract_sources` 键会启动失败并逐条列出问题；`contract_sources: []` 是合法的“未配置”，页面会显示引导而不是“0 份待导入”。`CAIGOU_STATIC_DIR` 可把静态目录指到项目根的 `web-next/dist`（阶段 3 新旧前端并存，默认仍是 `web/`）。
+配置：照项目根的 `配置/本机.example.json` 建 `配置/本机.json`（不进 git）；也可用环境变量 `CAIGOU_CONFIG`、`CAIGOU_PORT`、`CAIGOU_MACHINE_NAME`。缺文件、JSON 坏了、缺 `contract_sources` 键会启动失败并逐条列出问题；`contract_sources: []` 是合法的“未配置”，页面会显示引导而不是“0 份待导入”。`CAIGOU_STATIC_DIR` 可覆盖前端静态目录（默认 `frontend/dist`）。
 
 错误响应统一 `{code, message, detail}`；每个响应带 `X-Request-ID`，日志用同一个 ID 串联。
 
@@ -32,14 +32,14 @@
 
 规划内容：
 - `api/`     按资源拆分的路由（products / suppliers / contracts / orders / documents / sync / system）
-- `core/`    领域逻辑，从 `工具/` 迁入，迁移期间不修改逻辑
+- `core/`    领域逻辑，从 `scripts/` 迁入，迁移期间不修改逻辑
 - `migrations/` 数据库版本迁移：`migrate(db_path)` 整批一个事务，每条 SAVEPOINT，失败整批回滚；有 pending 时先做 `.backup`。当前版本：1 基线、2 收录索引改 `contract_no` 主键（5.1/5.2/5.5）
 - `backup.py` 升级前备份：SQLite backup API → 临时文件 → `integrity_check` → 原子改名；`restore_database` 恢复前先安全备份
-- `updater.py` 五步更新/回滚（下载校验 → 备份腾位 → 解压换入 → 迁移 → 落定）；从 `程序/` 外运行：`运行环境\python.exe -m backend.updater --source <包>`，或 `--manifest latest.json --current <版本> --channel beta`
+- `updater.py` 五步更新/回滚（下载校验 → 备份 → 白名单逐项换入 → 迁移 → 落定）。**按白名单替换** `backend/`、`frontend/`、`scripts/`、`templates/`、`start.bat`；`static/`、`runtime/`、`数据/`、`配置/`、`archive/` 永不替换，包内含这些目录直接拒绝。从项目根之外运行：`runtime\python.exe -m backend.updater --source <包>`，或 `--manifest latest.json --current <版本> --channel beta`
 - `version_manifest.py` 灰度：`latest.json` 的 paused / channel / min_version 决策；paused 时不安装
 - `crash.py` 未捕获异常写 `数据/日志/crash_*.txt`（500 中间件 + 进程/线程钩子；版本与目录都在报告里）
 - `path_guard.py` 更新期间数据目录写白名单：只允许 `backup`（`数据/backups/`）与 `restore`（`数据/purchase.db`）
 - `main.py`  应用入口
 
-旧服务端 `工具/打开系统_静默.py` 在重构期间保持可用，不删除、不修改。
+旧服务端已归档到 `archive/旧服务/`，不参与运行。
 详细方案见 `docs/重构方案.md`。
