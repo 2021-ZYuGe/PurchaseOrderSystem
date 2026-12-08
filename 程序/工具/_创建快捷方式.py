@@ -20,11 +20,11 @@ import sys
 import uuid
 from ctypes import HRESULT, POINTER, byref, c_int, c_ubyte, c_uint16, c_uint32, c_void_p, c_wchar_p
 
-from paths import ROOT                                   # 项目根目录（唯一路径定义见 工具/paths.py）
+from paths import ROOT                                   # 程序根（唯一路径定义见 工具/paths.py）
 TARGET = os.path.join(ROOT, '运行环境', 'pythonw.exe')
-SCRIPT = os.path.join(ROOT, '工具', '打开系统_静默.py')
+LNK_ARGS = '-m backend.serve'
 ICON = os.path.join(ROOT, '采购合同下单系统.ico')
-DESC = '采购合同下单系统（关掉网页后自动退出）'
+DESC = '采购下单系统（独立窗口，关掉页面后自动退出）'
 LNK_NAME = '采购合同下单系统.lnk'
 
 FILE_ATTRIBUTE_READONLY = 0x01
@@ -188,16 +188,16 @@ def main():
     if not os.path.isfile(TARGET):
         print('找不到 pythonw.exe:', TARGET)
         return 1
-    if not os.path.isfile(SCRIPT):
-        print('找不到启动脚本:', SCRIPT)
+    if not os.path.isfile(TARGET):
+        print('找不到运行环境:', TARGET)
         return 1
 
-    # 快捷方式放在项目根目录，随文件夹一起打包搬走
+    # 快捷方式放在程序根目录，随文件夹一起打包搬走
     lnk = os.path.join(ROOT, LNK_NAME)
     if os.path.exists(lnk):
         os.remove(lnk)
 
-    lnk_args = '"%s"' % SCRIPT
+    lnk_args = LNK_ARGS
     relpath = os.path.relpath(TARGET, os.path.dirname(lnk))
     # 注意：图标路径不能拼 ",0"，索引由 SetIconLocation 的第二个参数单独传，
     # 拼进去会变成文件名的一部分，资源管理器找不到就退化成白纸图标。

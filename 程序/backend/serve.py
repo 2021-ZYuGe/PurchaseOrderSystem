@@ -7,10 +7,12 @@
   - 启动页面在线监控：所有页面关掉约 6 秒后自动退出（与旧服务一致）。
 """
 import os
+import subprocess
 import sys
 import threading
 import time
 import webbrowser
+from pathlib import Path
 
 import uvicorn
 
@@ -23,14 +25,46 @@ from backend.errors import configure_logging
 install_process_hooks()
 
 
+def app_window_command(exe, url):
+    """Chrome/Edge 的 --app 模式：独立窗口、无地址栏；任务栏用页面 favicon。"""
+    return [str(exe), '--app=' + url, '--new-window']
+
+
+def _app_browser():
+    local = os.environ.get('LOCALAPPDATA', '')
+    candidates = [
+        Path(local) / 'Google/Chrome/Application/chrome.exe',
+        Path('C:/Program Files/Google/Chrome/Application/chrome.exe'),
+        Path('C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'),
+        Path(local) / 'Microsoft/Edge/Application/msedge.exe',
+        Path('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'),
+    ]
+    for p in candidates:
+        if p.is_file():
+            return p
+    return None
+
+
+def _open_app_window(url):
+    exe = _app_browser()
+    if exe:
+        try:
+            subprocess.Popen(app_window_command(exe, url), close_fds=True)
+            return True
+        except Exception:
+            pass
+    try:
+        webbrowser.open(url)  # 没有 Chrome/Edge 时退回默认浏览器（有地址栏）
+    except Exception:
+        pass
+    return False
+
+
 def _open_when_ready(port):
     for _ in range(120):
         time.sleep(0.5)
         if runtime.port_in_use(port):
-            try:
-                webbrowser.open('http://127.0.0.1:%d/index.html' % port)
-            except Exception:
-                pass
+            _open_app_window('http://127.0.0.1:%d/index.html' % port)
             return
 
 

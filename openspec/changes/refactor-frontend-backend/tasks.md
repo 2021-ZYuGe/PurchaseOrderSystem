@@ -96,7 +96,8 @@
 
 ## 6. 收尾
 
-- [ ] 6.1 旧页面下线、旧服务归档，快捷方式改为 `--app` 独立窗口模式；验证：任务栏出现独立图标，无地址栏
+- [x] 6.1 旧页面下线、旧服务归档，快捷方式改为 `--app` 独立窗口模式；验证：任务栏出现独立图标，无地址栏
+  完成（2026-12-04）：`web-next/dist` 构建产物复制到 `程序/web` 成为默认前端；旧 `index.html` / `app.js` / `contract.html` / `party_a.js` / `_alive.js` 归档到 `程序/归档/旧版页面`；旧 HTTP 服务与启动器归档到 `程序/归档/旧服务`、`程序/归档/旧启动器`；`serve.py` 优先用 Chrome/Edge `--app=` 启动（无地址栏），`_创建快捷方式.py` 改为 `pythonw -m backend.serve`。验证：`/index.html` 为新 UI（`id="app"` + assets）、旧 `/contract.html` 返回 404；`_e2e/main_flow.js new` 成功（总额 104400、合同 ok、无 console 错误）；快捷方式目标 `pythonw.exe`、参数 `-m backend.serve`；隔离配置启动 Chrome `--app` 实测窗口标题“采购下单系统”、MainWindowHandle 非 0、命令行含 `--app=`；70 项测试全绿
 - [ ] 6.2 端到端验收：按 `docs/功能清单.md` 逐条复核，确认功能零增减；验证：清单中不存在未打钩条目，也不存在未经确认的新增项
 - [ ] 6.3 归档本变更前运行 `openspec validate refactor-frontend-backend` 与到期分档回归
 

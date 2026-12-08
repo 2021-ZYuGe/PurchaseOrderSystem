@@ -13,6 +13,7 @@
 - 4.4 已完成：下单页主合同状态卡（甲方分行、期限与剩余天数）、甲方分组提示、自动预选、导出跟随甲方、换供应商确认 / 取消 / 清空。与旧页逐项对比一致。
 - 4.5 已完成：下单页草稿自动保存（`localStorage.orderDraft_v1`，刷新不丢供应商 / 产品行 / 甲方 / 地址）；主体合同导出按钮（`buildMainContractDoc`，与旧页逐字节相同）；合同页覆盖式切换先确认。
 - 4.6 已完成：`_e2e/main_flow.js` 对新旧两版各跑一遍主干流程，结果与导出文件一致（订购清单 / 主体合同逐字节相同，合同文本一致）。
+- 6.1 已切换：`npm.cmd run build` 后把 `dist/*` 复制到 `程序/web/`，后端默认托管新 UI；旧页已归档。当前快捷方式入口为 `程序/start_backend.bat`（Chrome/Edge `--app` 独立窗口）。
 
 规划内容：
 - Vue 3 + Vite + TypeScript + Element Plus
