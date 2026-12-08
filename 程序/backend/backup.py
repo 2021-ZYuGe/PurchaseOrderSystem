@@ -14,6 +14,8 @@ from contextlib import closing
 from pathlib import Path
 from typing import Optional
 
+from backend.path_guard import check_data_write
+
 
 def backup_database(db_path, reason: str = 'manual',
                     backup_dir: Optional[Path] = None) -> Optional[Path]:
@@ -28,6 +30,7 @@ def backup_database(db_path, reason: str = 'manual',
     tmp = target.with_name(target.name + '.tmp')
 
     try:
+        check_data_write(tmp, 'backup', data_root=db.parent)
         with closing(sqlite3.connect(str(db))) as source, \
                 closing(sqlite3.connect(str(tmp))) as dest:
             source.backup(dest)
@@ -35,6 +38,7 @@ def backup_database(db_path, reason: str = 'manual',
             result = check.execute('PRAGMA integrity_check').fetchone()
             if not result or str(result[0]).lower() != 'ok':
                 raise RuntimeError('备份完整性校验失败：%r' % (result,))
+        check_data_write(target, 'backup', data_root=db.parent)
         os.replace(str(tmp), str(target))
         return target
     except Exception:
@@ -44,3 +48,25 @@ def backup_database(db_path, reason: str = 'manual',
         except OSError:
             pass
         raise
+
+
+def restore_database(backup_path, db_path, reason: str = 'before_restore') -> Optional[Path]:
+    """用备份恢复数据库（更新失败回滚用）。
+
+    先把当前库做一次 `.backup`（方便再次回退），再恢复；恢复后校验完整性。
+    恢复目标只允许是数据目录下的 purchase.db（由 path_guard 强制）。
+    """
+    db = Path(db_path)
+    if not Path(backup_path).is_file():
+        raise FileNotFoundError(backup_path)
+    db.parent.mkdir(parents=True, exist_ok=True)
+    safety = backup_database(db, reason=reason) if db.exists() else None
+    check_data_write(db, 'restore', data_root=db.parent)
+    with closing(sqlite3.connect(str(backup_path))) as source, \
+            closing(sqlite3.connect(str(db))) as dest:
+        source.backup(dest)
+    with closing(sqlite3.connect(str(db))) as check:
+        result = check.execute('PRAGMA integrity_check').fetchone()
+        if not result or str(result[0]).lower() != 'ok':
+            raise RuntimeError('恢复后完整性校验失败：%r' % (result,))
+    return safety
