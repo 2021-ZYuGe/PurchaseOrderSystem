@@ -39,7 +39,8 @@
 
 ## 3. 阶段 2 · 服务端分层
 
-- [ ] 3.1 搭建 FastAPI 骨架：`main.py`、`api/`、`services/`、`repositories/`，配置从环境变量与 `配置/本机.json` 读取并在启动时校验；验证：缺配置时启动失败并给出明确缺失项
+- [x] 3.1 搭建 FastAPI 骨架：`main.py`、`api/`、`services/`、`repositories/`，配置从环境变量与 `配置/本机.json` 读取并在启动时校验；验证：缺配置时启动失败并给出明确缺失项
+  完成（2026-12-04）：`backend/main.py`（配置有问题时打印 `[配置错误]` 并以 exit 2 退出，避免被 uvicorn 包装成一句“Could not import module”）、`backend/config.py`（读 `CAIGOU_CONFIG` / `配置/本机.json`，`CAIGOU_PORT`、`CAIGOU_MACHINE_NAME` 覆盖；缺文件 / JSON 坏 / `contract_sources` 缺失、为空、非列表 / 端口非法都逐条列出）、`api/health.py` 以及 `services/`、`repositories/` 的层说明；`配置/本机.example.json` 入库，`配置/本机.json` 进 `.gitignore`。验证：8 项配置测试 + 4 项快照测试全绿；无配置启动 exit 2 并输出路径与“配置缺失”，坏 JSON、空列表同样 exit 2 并列出问题；合法配置启动后 `/api/health` 返回 `{"ok":true,"service":"backend","machine":"测试机","contract_sources":1}`。启动命令 `运行环境\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8899`
 - [ ] 3.2 实现统一错误结构与全局异常处理：`{code, message, detail}`，请求 ID 贯穿日志；验证：故意触发 500，响应不含堆栈，日志可用请求 ID 串起
 - [ ] 3.3 按资源拆分路由：`products` / `suppliers` / `contracts` / `documents` / `sync` / `system`，每个端点有 Pydantic 出入参；验证：`/docs` 可展开全部端点且示例可执行
 - [ ] 3.4 涉及文件与数据库的路由一律使用同步 `def`，不写 `async def`；验证：并发发起 5 个导出请求，耗时与旧多线程服务相当，不出现串行化

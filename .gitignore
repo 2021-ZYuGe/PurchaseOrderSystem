@@ -39,6 +39,9 @@ web/图片/
 *.bak
 *.bak_*
 
+# ---- 本机配置（跟随机器，不进版本库；配置/本机.example.json 入库）----
+配置/本机.json
+
 # ---- 系统与编辑器 ----
 .vscode/
 .codebuddy/

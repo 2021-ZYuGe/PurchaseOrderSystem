@@ -55,7 +55,7 @@
 
 ## 接着干从这里开始
 
-1. **阶段 1（保险）全部完成（2.1–2.11）；依赖已就绪（2026-12-04）**：`运行环境`（Python 3.13）已装 fastapi 0.165.2 / uvicorn 0.56.0 / click 8.5.1，版本钉在 `backend/requirements.txt`。安装用 `运行环境\python.exe -m pip install -r backend\requirements.txt`，**不要用 `D:\Python315`**（3.15 的轮子 3.13 用不了）；click 别降回 8.5.0（那个轮子在本机装出空包）。下一步：**3.1 搭 FastAPI 骨架**（`main.py`、`api/`、`services/`、`repositories/`，配置从环境变量与 `配置/本机.json` 读取并在启动时校验；缺配置时启动失败并列出缺项）
+1. **阶段 1（保险）全部完成；阶段 2 已开工（2026-12-04）**：依赖已装（fastapi 0.165.2 / uvicorn 0.56.0 / click 8.5.1，`backend/requirements.txt`）；3.1 FastAPI 骨架已完成（`backend/main.py`、`api/health.py`、`config.py`，配置缺失时 exit 2 并列出缺项；`配置/本机.example.json` 是模板）。下一步：**3.2 统一错误结构与全局异常处理**（`{code, message, detail}` + 请求 ID 贯穿日志；故意触发 500 时响应不含堆栈、日志能用请求 ID 串起来）
 2. 过渡期约束：`backend/core/` 下的三份副本（`store.py`、`contract_parser.py`、`docgen.py`）与 `工具/` 下的原文件在阶段 2 切换入口之前是并存的，改一处必须同步另一处
 3. 准入条件：改解析相关代码前先跑快照测试（`运行环境\python.exe -m unittest discover -s backend/tests -p "test_*.py" -v`，现在全绿）；口径基线随数据库内容变化，导入后需重建；目录分离在阶段 5（5.3）才做
 
