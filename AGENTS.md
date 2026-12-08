@@ -24,7 +24,7 @@
 
 | 文件 | 内容 |
 |---|---|
-| `openspec/changes/refactor-frontend-backend/` | **当前活跃变更。** 阶段 1：功能清单 → 路径收敛 → 搬迁 core + 快照测试 |
+| `openspec/changes/archive/2026-12-08-refactor-frontend-backend/` | **已归档（43/43）。** 4 个能力的主 specs 已同步到 `openspec/specs/`；本页与 `docs/` 是后续维护依据 |
 | `openspec/changes/archive/2026-12-04-add-maintainer-docs/` | 已归档（14/14）。design D1–D12 是后续决策依据 |
 | `docs/系统全景.md` | **先读这份。** 系统是干嘛的、数据怎么走、五个核心概念、功能与存在理由、五个最危险的地方 |
 | `docs/已知缺陷.md` / `已知限制.md` / `待建能力.md` | 该修的、确认不做的、将来要做的，三本分开，别混 |
@@ -49,17 +49,17 @@
 
 ## 当前状态（2026-12-04 收工）
 
-阶段 0（git、目录骨架）与「先文档」阶段已完成。`add-maintainer-docs` **已归档**（`openspec/changes/archive/2026-12-04-add-maintainer-docs/`，14/14）；当前活跃变更为 `refactor-frontend-backend/`。
+阶段 0（git、目录骨架）、「先文档」阶段与 `refactor-frontend-backend` **均已完成/归档**（`openspec/changes/archive/2026-12-04-add-maintainer-docs/` 14/14；`openspec/changes/archive/2026-12-08-refactor-frontend-backend/` 43/43）。当前没有进行中的变更；主 specs 在 `openspec/specs/`（5 个能力）。
 
 已完成：`docs/系统全景.md`（3 问复述通过）+ 三本分账 + `docs/改哪里会坏哪里.md`（模块地图 / 四条配方 / 八处危险区，核对于 2026-12-04；2.4 通过——维护者用自己的话复述导出、接口、到期三题）；阶段 1 · 2.1《功能清单》已完成（63 条）并经 2.2 确认（2026-12-04，保留 58 / 合并 4 / 废弃 1，无待定条目）；2.3–2.5 已完成（2026-12-04）：`工具/paths.py` 是全项目唯一路径定义，21 处自算路径已收敛，六步回归在沙箱里通过且导出文件与改造前逐字节一致；2.6 已完成（`backend/tests/fixtures/README.md`，10 份典型合同 + 3 份备选，字段均为真实管道实测）；2.7 已完成（`backend/core/store.py`，是 `工具/sqlite_store.py` 的副本，在数据库副本上 16 个读取函数与写入路径全部一致）；2.8 已完成（`backend/core/contract_parser.py`，与 `工具/_工具_生成数据库.py` 逐字节相同，对 10 份样本新旧结果一致）；2.9 已完成（`backend/core/docgen.py`，与 `工具/生成主合同.py` 的副本，同入参生成的三种主合同逐字节相同）；2.10 已完成（快照测试 4 项全绿，基线 `backend/tests/baseline_contracts.json`，变红演练通过）；2.11 已完成（`backend/tests/baseline_expiry.json`，九档 42/0/0/3/3/3/18/2/84，三个独立进程一致）。
 
 ## 接着干从这里开始
 
-1. **阶段 1–4 与 6.1/6.2 完成（2026-12-04）**：backend 具备 12 个新接口 + 10 个旧接口兼容层、统一错误与请求 ID、静态托管、单进程启动与单实例拦截；`web-next` 两页与全部页面能力；迁移/备份/目录分离/写白名单/索引 S 单号/来源配置/数据体检/五步更新回滚/版本清单灰度/页脚与崩溃落盘（5.1–5.10）均已完成；6.1 新前端默认与旧版归档、6.2 功能清单 63/63 验收通过（70 项测试全绿）。下一步：**6.3 归档本变更前运行 `openspec validate refactor-frontend-backend` 与到期分档回归**
+1. **阶段 1–4、6.1–6.3 全部完成并归档（2026-12-08）**：backend 12 个新接口 + 10 个旧接口兼容层、统一错误与请求 ID、静态托管、单进程启动与单实例拦截；`web-next` 两页与全部页面能力；迁移/备份/目录分离/写白名单/索引 S 单号/来源配置/数据体检/五步更新回滚/版本清单灰度/页脚与崩溃落盘；新前端默认、旧版归档、`--app` 独立窗口；功能清单 63/63 验收通过。归档前 `openspec validate` 通过、到期九档与基线一致（42/0/0/3/3/3/18/2/84，total 155）；主 specs 已同步（5 个能力全绿）；70 项测试全绿。**无活跃变更**
 2. 过渡期约束：`程序/backend/core/` 下的三份副本（`store.py`、`contract_parser.py`、`docgen.py`）与 `程序/工具/` 下的原文件并存，改一处必须同步另一处
 3. 准入条件：改解析相关代码前先跑快照测试（`程序\运行环境\python.exe -m unittest discover -s 程序/backend/tests -p "test_*.py" -v`，现在全绿）；口径基线随数据库内容变化，导入后需重建
 
-**现在不能做**：**在这台机器上跑全量导入（`更新数据源.py`）——会冲掉 53 行别名和 484 行分类，见 `docs/已知缺陷.md` P1**；改解析相关代码前不跑快照测试；顺手修 `docs/已知缺陷.md` 里的条目（重构期只登记）。。
+**现在不能做**：**在这台机器上跑全量导入（`更新数据源.py`）——会冲掉 53 行别名和 484 行分类，见 `docs/已知缺陷.md` P1**；改解析相关代码前不跑快照测试；不要在 `数据/` 下随手写文件（更新流程只允许 backup / restore）。
 
 ## 写记忆的约定
 

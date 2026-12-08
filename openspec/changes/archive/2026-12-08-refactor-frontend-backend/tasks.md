@@ -100,7 +100,8 @@
   完成（2026-12-04）：`web-next/dist` 构建产物复制到 `程序/web` 成为默认前端；旧 `index.html` / `app.js` / `contract.html` / `party_a.js` / `_alive.js` 归档到 `程序/归档/旧版页面`；旧 HTTP 服务与启动器归档到 `程序/归档/旧服务`、`程序/归档/旧启动器`；`serve.py` 优先用 Chrome/Edge `--app=` 启动（无地址栏），`_创建快捷方式.py` 改为 `pythonw -m backend.serve`。验证：`/index.html` 为新 UI（`id="app"` + assets）、旧 `/contract.html` 返回 404；`_e2e/main_flow.js new` 成功（总额 104400、合同 ok、无 console 错误）；快捷方式目标 `pythonw.exe`、参数 `-m backend.serve`；隔离配置启动 Chrome `--app` 实测窗口标题“采购下单系统”、MainWindowHandle 非 0、命令行含 `--app=`；70 项测试全绿
 - [x] 6.2 端到端验收：按 `docs/功能清单.md` 逐条复核，确认功能零增减；验证：清单中不存在未打钩条目，也不存在未经确认的新增项
   完成（2026-12-04）：`docs/功能清单.md` 新增「验收」列，63/63 全部打钩（保留 58；合并 4 按 2.2 实现；废弃 1 按批准例外改为草稿自动保存）。6.2 前补齐发现的缺口：实例徽标、在线心跳与关页自动退出、顶部统计条、空数据引导、新鲜度详情与「立即更新」按钮、`?expiry=1` 直达、产品关键字高亮、导航「＋主合同」、合同卡三态颜色、`/__rebuild`、缺项聚焦。验证：70 项后端测试全绿；`_e2e/main_flow.js new` 通过（104400 / 合同 ok / 无 console 错误）；徽标、统计、`?expiry=1`、高亮、自动退出实测；临时造一份待导入确认「立即更新」按钮出现（不点击导入）；4.6 订购清单 / 主体合同与旧版逐字节相同。无未打钩条目、无未经确认的新增项
-- [ ] 6.3 归档本变更前运行 `openspec validate refactor-frontend-backend` 与到期分档回归
+- [x] 6.3 归档本变更前运行 `openspec validate refactor-frontend-backend` 与到期分档回归
+  完成（2026-12-04）：`openspec validate refactor-frontend-backend` → valid；到期分档回归（数据库副本、today=2026-12-04）与基线 counts 逐项一致：expired 42 / d3 0 / d7 0 / d30 3 / d90 3 / d180 3 / ok 18 / pending 2 / unknown 84，total 155。变更归档。
 
 ## Workflow follow-up
 
