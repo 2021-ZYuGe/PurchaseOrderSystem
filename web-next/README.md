@@ -2,7 +2,11 @@
 
 重构后的前端，前后端分离中的“前端”。纯静态文件，只通过 HTTP 调用 `backend/` 的 JSON 接口。
 
-当前状态：空目录，等待重构第三阶段。
+当前状态（2026-12-04）：
+- 类型契约已打通（阶段 2 · 3.7）：`npm.cmd run gen-types` 从后端 OpenAPI 生成 `src/types/api.d.ts`（唯一事实来源是 `backend/schemas.py`）；`npm.cmd run typecheck` 做类型检查；`src/check.ts` 引用 `Product.name`，字段改名后 `tsc` 会立刻报错。
+- **TypeScript 必须钉 5.x**：npm 默认装到 7.0.2（原生实现），openapi-typescript 7 调 TS 的 JS API 会崩（`ts.factory` undefined）。当前 5.9.3。
+- Node：本机 `D:\nodejs`（v26.13.1 / npm 11.20.0）；PowerShell 里用 `npm.cmd`。
+- 页面还没开始，阶段 3 才做 Vue 3 + Vite + TS + Element Plus。
 
 规划内容：
 - Vue 3 + Vite + TypeScript + Element Plus

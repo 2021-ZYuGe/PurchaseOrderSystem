@@ -55,7 +55,7 @@
 
 ## 接着干从这里开始
 
-1. **阶段 1（保险）全部完成；阶段 2 进行中（2026-12-04）**：依赖已装（fastapi 0.165.2 / uvicorn 0.56.0 / click 8.5.1，`backend/requirements.txt`）；3.1–3.4 已完成（骨架、错误结构、资源路由、同步 def 与并发）；3.5 已完成（10 个旧接口，接口级对拍 + 页面级 18 项 ALL PASS）；3.6 已完成（后端托管旧页面与运行时接口、单实例拦截、`start_backend.bat` 单进程启动、关页 6 秒自动退出）。下一步：**3.7 生成前端类型**（`openapi-typescript` 从 `/openapi.json` 生成 `web-next/src/types/api.d.ts`；验证：把某字段改名后前端构建报类型错误）——3.7 需要 Node/npm（PowerShell 里用 `npm.cmd`），并要给 `web-next/` 建最小 TS 工程
+1. **阶段 1 与阶段 2 全部完成（2026-12-04）**：依赖已装（fastapi 0.165.2 / uvicorn 0.56.0 / click 8.5.1，`backend/requirements.txt`）；backend 具备 12 个新接口 + 10 个旧接口兼容层、统一错误与请求 ID、静态托管旧页面、`start_backend.bat` 单进程启动与单实例拦截；`web-next` 已有最小 TS 工程与 `openapi-typescript` 生成类型（TypeScript 钉 5.x）。下一步：**阶段 3 · 4.1 初始化 Vue 3 + Vite + TS + Element Plus**（两页路由与布局骨架；验证 `npm run build` 产出可由后端托管的 `dist/`，页面数量与旧版一致）
 2. 过渡期约束：`backend/core/` 下的三份副本（`store.py`、`contract_parser.py`、`docgen.py`）与 `工具/` 下的原文件在阶段 2 切换入口之前是并存的，改一处必须同步另一处
 3. 准入条件：改解析相关代码前先跑快照测试（`运行环境\python.exe -m unittest discover -s backend/tests -p "test_*.py" -v`，现在全绿）；口径基线随数据库内容变化，导入后需重建；目录分离在阶段 5（5.3）才做
 

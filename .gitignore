@@ -42,6 +42,10 @@ web/图片/
 # ---- 本机配置（跟随机器，不进版本库；配置/本机.example.json 入库）----
 配置/本机.json
 
+# ---- 前端（阶段 3 起）----
+web-next/node_modules/
+web-next/dist/
+
 # ---- 系统与编辑器 ----
 .vscode/
 .codebuddy/
