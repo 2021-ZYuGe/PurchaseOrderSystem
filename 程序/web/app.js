@@ -301,6 +301,7 @@ function loadContractStatus() {
     if (!j || !j.ok) return;
     CONTRACT_STATUS.data = j.data || null;
     renderStat();
+    renderConfigGuide(CONTRACT_STATUS.data && CONTRACT_STATUS.data.pending);
     if (state.supplier) renderContractStatus(state.supplier);
   };
   try {
@@ -315,6 +316,10 @@ function freshnessHtml() {
   const fresh = st.freshness || {};
   const pending = st.pending || {};
   const rows = [];
+  if (pending.未配置) {
+    return '<div class="cb-meta"><span class="warn">⚠ 未配置合同目录</span>：请在 '
+      + '<code>配置/本机.json</code> 的 <code>contract_sources</code> 中填写至少一个合同目录，保存后刷新本页。</div>';
+  }
   const updated = String(fresh.数据更新时间 || "").slice(0, 16);
   if (updated) {
     rows.push(`数据库更新于 <b>${updated}</b> · 合同台账 ${fresh.合同记录 || 0} 份`);
@@ -334,6 +339,25 @@ function freshnessHtml() {
   }
   if (!rows.length) return "";
   return `<div class="cb-meta">${rows.join("<br>")}</div>`;
+}
+
+function renderConfigGuide(pending) {
+  const wrap = document.querySelector('.wrap');
+  if (!wrap) return;
+  let el = document.getElementById('configGuide');
+  if (!pending || !pending.未配置) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'configGuide';
+    wrap.prepend(el);
+  }
+  el.style.cssText = 'margin:0 0 16px;padding:12px 16px;border:1px solid #f5c6c2;'
+    + 'background:#fdecea;color:#c0392b;border-radius:8px;font-size:13px;line-height:1.7';
+  el.innerHTML = '<b>未配置合同目录</b>：请在 <code>配置/本机.json</code> 的 '
+    + '<code>contract_sources</code> 中填写至少一个合同目录，保存后刷新本页。';
 }
 
 function setSyncMsg(text) {

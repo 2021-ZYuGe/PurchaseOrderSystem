@@ -16,4 +16,7 @@ def pending():
         checked_at=raw.get('检查时间') or '',
         paths=[schemas.PendingContract(path=x.get('路径') or '', root=x.get('根') or '')
                for x in (raw.get('路径清单') or [])],
+        configured=bool(raw.get('已配置', True)),
+        not_configured=bool(raw.get('未配置', False)),
+        message=raw.get('配置说明') or '',
     )

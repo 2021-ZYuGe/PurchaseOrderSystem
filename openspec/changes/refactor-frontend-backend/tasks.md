@@ -83,7 +83,8 @@
   完成（2026-12-04）：新增 `backend/path_guard.py`——`update_session()` 期间对 `数据/` 的写只允许 `backup`（`backups/` 下）与 `restore`（仅 `purchase.db`），其他用途抛 `DataWriteError`；`check_data_write` / `open_data_write` 供更新流程使用，`writes()` 记录审计。`backup.py` 的备份接入守卫，并新增 `restore_database`（恢复前先做一次安全备份、恢复后 `integrity_check`）。验证：新增 4 项测试（白名单 / 更新外不拦 / 受控 open / 模拟更新审计），54 项全绿；真实数据目录副本上模拟更新——写日志被拒，写入审计只有 `['backup','restore']`，新增 / 变化文件只有 `backups\\*.db` 与 `purchase.db`，恢复后 `integrity=ok`、合同 709 份
 - [x] 5.5 收录索引主键改为 S 单号并重建；验证：重建前后 `contracts` 份数不变，索引行数与唯一单号数相等
   完成（2026-12-04）：`imported_contract_files` 新结构以 `contract_no` 为主键（path / file_size / mtime / updated_at，path 建索引）；`_write_imported_index` 按 S 去重写入（无单号跳过）；新增 `rebuild_imported_index`，同单号多副本取 `updated_at` 最新；作为**迁移 2** 接入 5.1 框架，`migrate` 自动先做 `.backup`。backend 副本与 `程序/工具/sqlite_store.py` 原件同步。验证：56 项测试全绿；副本迁移 684 → 682 行、唯一 S 682、合同 709 不变；真实库迁移后 contracts 709 / products 1061 / suppliers 155 / aliases 53 / categories 484 均不变，index 682 行 = 唯一单号 682，版本 [1,2]，迁移前备份已生成；新旧服务 `main_flow` 结果一致、订购清单与主体合同逐字节相同、合同文本一致
-- [ ] 5.6 合同来源配置化与首次引导；验证：把配置置空时页面显示"未配置合同目录"，而不是"0 份待导入"
+- [x] 5.6 合同来源配置化与首次引导；验证：把配置置空时页面显示“未配置合同目录”，而不是“0 份待导入”
+  完成（2026-12-04）：`contract_sources` 由配置注入 store 扫描器（`set_contract_sources`；空列表 = 明确未配置，`None` = 旧内置候选目录）；`load_config` 允许空列表（缺键、空项仍报错）；`/api/sync/pending` 增加 `configured` / `not_configured` / `message`；`/api/contract_status.pending` 增加 `未配置` / `配置说明`；旧页启动时顶部红色引导（`#configGuide`）并在合同卡提示，新下单页顶部 `el-alert` 提示。验证：空配置时旧页显示“未配置合同目录…”（无 JS 错误），新页 body 含同文案；`/api/contract_status` 未配置 True、待导入 0；`/api/sync/pending` 为 `configured=False, not_configured=True, message=…`；配置为一个空目录时未配置 False、已检查目录正确、待导入 0；58 项测试全绿
 - [ ] 5.7 数据体检命令：合并重名供应商、按正文校正名称、回填期限、回填甲方，全部幂等并输出前后对比；验证：在同一库上连续执行两次，第二次改动为 0
 - [ ] 5.8 启动器实现五步更新与回滚；验证：四类故障演练（断网、共享盘不可达、包损坏、迁移抛异常）全部退回旧版且可正常下单
 - [ ] 5.9 版本清单与灰度：`latest.json` 含 `paused`、`min_version`、`channel`；验证：把 `paused` 置 true 后，beta 机器不再安装

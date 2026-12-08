@@ -9,7 +9,10 @@ export type Freshness = components['schemas']['Freshness']
 export type SyncPending = components['schemas']['SyncPending']
 export type LegacyContractStatus = {
   ok: boolean
-  data?: { freshness?: Freshness; pending?: SyncPending }
+  data?: {
+    freshness?: Freshness
+    pending?: SyncPending & { 未配置?: boolean; 配置说明?: string; 已配置?: boolean }
+  }
 }
 
 export type ArchiveSupplier = {

@@ -151,6 +151,9 @@ class SyncPending(BaseModel):
     sample: list[str] = Field(default_factory=list)
     checked_at: str = ''
     paths: list[PendingContract] = Field(default_factory=list)
+    configured: bool = True
+    not_configured: bool = False
+    message: str = ''
 
 
 class Freshness(BaseModel):

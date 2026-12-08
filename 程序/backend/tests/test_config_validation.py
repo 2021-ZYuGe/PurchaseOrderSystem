@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""配置校验：缺文件、坏 JSON、缺 contract_sources、空列表、端口非法都要报错；合法配置能读出来。
+"""配置校验：缺文件、坏 JSON、缺 contract_sources、空项、端口非法都要报错；空列表=未配置；合法配置能读出来。
 
 运行：运行环境\\python.exe -m unittest discover -s backend/tests -p "test_*.py" -v
 """
@@ -49,9 +49,8 @@ class ConfigValidation(unittest.TestCase):
         self.assertIn('contract_sources', str(cm.exception))
 
     def test_empty_contract_sources(self):
-        with self.assertRaises(ConfigError) as cm:
-            load_config(self.write({'contract_sources': []}))
-        self.assertIn('contract_sources', str(cm.exception))
+        cfg = load_config(self.write({'contract_sources': []}))
+        self.assertEqual(cfg.contract_sources, (), '空列表是合法的“未配置”，由页面给出引导')
 
     def test_non_list_sources(self):
         with self.assertRaises(ConfigError) as cm:

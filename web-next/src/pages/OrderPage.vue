@@ -13,6 +13,15 @@
     </el-alert>
     <ExpiryPanel v-model="expiryOpen" @changed="loadExpiry" />
 
+    <el-alert
+      v-if="pendingUnconfigured"
+      type="warning"
+      :closable="false"
+      title="未配置合同目录"
+      :description="pendingMessage || '请在 配置/本机.json 的 contract_sources 中填写至少一个合同目录，保存后刷新页面。'"
+      show-icon
+    />
+
     <el-card class="block">
       <template #header><span class="step">1</span>选择供应商</template>
       <div class="row">
@@ -68,9 +77,10 @@
       </div>
       <div class="hint">{{ partyHint }}</div>
       <div class="hint">日期取自合同正文“已于…签订《购销框架合同》”一句。本次下单只需出《产品订购清单》，清单内自动引用该日期，无需重复签约主体合同。</div>
-      <div v-if="freshness" class="hint">
+      <div v-if="freshness && !pendingUnconfigured" class="hint">
         数据更新 {{ (freshness.data_updated_at || '').slice(0, 16) }} · 待导入 {{ pendingCount }} 份
       </div>
+      <div v-else-if="pendingUnconfigured" class="hint warn-text">{{ pendingMessage }}</div>
     </el-card>
 
     <el-card v-if="supplier" class="block">
@@ -343,6 +353,8 @@ const expiryData = ref<ExpiryData | null>(null)
 const expiryOpen = ref(false)
 const freshness = ref<Freshness | null>(null)
 const pendingCount = ref(0)
+const pendingUnconfigured = ref(false)
+const pendingMessage = ref('')
 const partyAAuto = ref('')
 const badgeCount = computed(() => {
   const c = expiryData.value?.counts || {}
@@ -380,6 +392,8 @@ async function loadExpiry() {
     if (st.ok && st.data) {
       freshness.value = st.data.freshness || null
       pendingCount.value = st.data.pending?.pending_count || 0
+      pendingUnconfigured.value = !!st.data.pending?.未配置
+      pendingMessage.value = st.data.pending?.配置说明 || ''
     }
   } catch {
     /* 新鲜度读不到就留空 */

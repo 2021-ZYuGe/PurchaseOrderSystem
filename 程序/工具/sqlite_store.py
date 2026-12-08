@@ -1043,6 +1043,16 @@ def _candidate_contract_dirs():
     return dirs
 
 
+_CONTRACT_SOURCES = None  # None=旧行为（内置候选目录）；[]=明确未配置；[...]=只用这些目录
+
+
+def set_contract_sources(sources):
+    """注入本机配置的合同来源目录；传 None 恢复旧的内置候选目录行为。"""
+    global _CONTRACT_SOURCES
+    _CONTRACT_SOURCES = None if sources is None else [str(s) for s in sources]
+    clear_pending_cache()
+
+
 def clear_pending_cache():
     with _PENDING_LOCK:
         _PENDING_CACHE["at"] = 0.0
@@ -1072,7 +1082,10 @@ def scan_pending_contracts():
 
     checked, missing, pending = [], [], []
     seen = set()
-    for root in _candidate_contract_dirs():
+    configured = _CONTRACT_SOURCES is not None
+    roots = list(_CONTRACT_SOURCES) if configured else _candidate_contract_dirs()
+    unconfigured = configured and not roots
+    for root in roots:
         if not os.path.isdir(root):
             missing.append(root)
             continue
@@ -1122,6 +1135,10 @@ def scan_pending_contracts():
         "待导入样例": [p["文件名"] for p in pending[:8]],
         "路径清单": [{"路径": p["路径"], "根": p["根"]} for p in pending[:500]],
         "检查时间": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "已配置": (bool(roots) if configured else True),
+        "未配置": unconfigured,
+        "配置说明": ("未配置合同目录，请在 配置/本机.json 的 contract_sources 中填写至少一个合同目录。"
+                   if unconfigured else ""),
     }
     with _PENDING_LOCK:
         _PENDING_CACHE["at"] = time.time()

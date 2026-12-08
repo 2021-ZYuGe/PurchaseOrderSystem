@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.api import contracts, documents, legacy, orders, products, suppliers, sync, system
 from backend.api.runtime import router as runtime_router
+from backend.core import store
 from backend.errors import RequestIDMiddleware, install_error_handlers
 from backend.runtime import LEGACY_WEB_DIR, WEB_DIR
 
@@ -26,6 +27,11 @@ def create_app(config, mount_static=True) -> FastAPI:
     app.state.config = config
     app.add_middleware(RequestIDMiddleware)
     install_error_handlers(app)
+
+    # 合同来源由本机配置决定；空列表表示“未配置”，扫描器会给出明确状态
+    store.set_contract_sources(config.contract_sources)
+    if not config.contract_sources:
+        _log.warning('未配置合同来源目录（配置/本机.json 的 contract_sources 为空）')
 
     for src in config.contract_sources:
         if not Path(src).is_dir():

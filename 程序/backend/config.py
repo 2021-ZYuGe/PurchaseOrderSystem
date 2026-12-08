@@ -56,8 +56,6 @@ def load_config(path=None) -> LocalConfig:
         problems.append('缺 contract_sources（合同来源目录列表，至少一项）')
     elif not isinstance(srcs, list):
         problems.append('contract_sources 应是列表')
-    elif not srcs:
-        problems.append('contract_sources 为空：至少填一个合同目录')
     elif any(not isinstance(x, str) or not x.strip() for x in srcs):
         problems.append('contract_sources 里有空项或非字符串')
 
