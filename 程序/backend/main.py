@@ -11,7 +11,10 @@ import sys
 
 from backend.app import create_app
 from backend.config import ConfigError, load_config
+from backend.crash import install_process_hooks
 from backend.errors import configure_logging
+
+install_process_hooks()
 
 try:
     _config = load_config()

@@ -91,7 +91,8 @@
   完成（2026-12-04）：新增 `backend/updater.py`——五步：下载 → SHA256/zip 完整性校验 → 数据库 `.backup` + 停服 + 旧目录改名 → 解压换入 → 迁移 → 落定/回滚；`update_session` 约束数据目录写入，支持注入 `migrate` / `stop_service`；CLI `python -m backend.updater --source …`（必须从 `程序/` 外运行，Windows 不能重命名当前目录）。验证：6 项单元测试（断网 / 共享盘 / 包损坏 / 迁移异常回滚 / SHA 不匹配 / 成功替换），64 项全绿；真实程序 + 数据副本四类演练——每次 update 失败且 `rolled_back=True`，程序与数据库指纹恢复原样，回滚后用旧版真实下单导出成功（总额 104400），四类全部通过
 - [x] 5.9 版本清单与灰度：`latest.json` 含 `paused`、`min_version`、`channel`；验证：把 `paused` 置 true 后，beta 机器不再安装
   完成（2026-12-04）：新增 `backend/version_manifest.py`——`latest.json`（version / channel / paused / min_version / package / sha256），`decide()` 规则：paused 优先、渠道一致、版本必须更新、当前版本不得低于 min_version；`LocalConfig.channel`（stable/beta，示例配置补 channel）；`updater.update_from_manifest` 与 CLI `--manifest/--current/--channel`，不满足时返回 `step='skip'` 且不动程序。验证：70 项测试全绿（paused beta 不安装、渠道不匹配、min_version、已最新、缺字段、paused 时 `update_from_manifest` 不改程序）；CLI 沙箱演示 `paused=true` + beta → exit 0、`step=skip`、程序版本保持 old、无 `程序_prev`
-- [ ] 5.10 页脚显示版本与数据目录，崩溃自动落盘；验证：人为制造一次未捕获异常，`数据/日志/` 下出现 crash 文件且含堆栈与版本
+- [x] 5.10 页脚显示版本与数据目录，崩溃自动落盘；验证：人为制造一次未捕获异常，`数据/日志/` 下出现 crash 文件且含堆栈与版本
+  完成（2026-12-04）：`/api/system/info` 增加 `data_dir` / `program_dir`；旧页页脚 `#versionFooter`、新 UI `.app-footer` 显示版本与数据目录（点击复制）；新增 `backend/crash.py`：500 中间件与进程 / 线程未捕获异常写 `数据/日志/crash_*.txt`（版本、程序/数据目录、上下文、Traceback），`serve.py` / `main.py` 安装进程钩子；测试用 `CAIGOU_CRASH_DIR` 隔离，崩溃目录已加入 `.gitignore`。验证：70 项测试全绿（人为 500 只生成 1 份 crash，含 Traceback、0.1.0、数据目录）；实机旧页 / 新页页脚均显示 `v0.1.0` 与数据目录；人为制造未捕获异常 → HTTP 500 + `数据/日志/crash_...txt`，内容含版本、目录与完整堆栈
 
 ## 6. 收尾
 

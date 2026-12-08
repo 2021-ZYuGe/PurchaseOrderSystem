@@ -360,6 +360,31 @@ function renderConfigGuide(pending) {
     + '<code>contract_sources</code> 中填写至少一个合同目录，保存后刷新本页。';
 }
 
+function renderVersionFooter() {
+  fetch('/api/system/info', { cache: 'no-store' })
+    .then(r => r.json()).then(j => {
+      if (!j || !j.version) return;
+      const wrap = document.querySelector('.wrap');
+      if (!wrap) return;
+      let el = document.getElementById('versionFooter');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'versionFooter';
+        wrap.appendChild(el);
+      }
+      el.style.cssText = 'margin:24px 0 8px;text-align:center;font-size:12px;color:#9aa4b2;'
+        + 'line-height:1.7;cursor:pointer';
+      el.title = '点击复制数据目录';
+      el.textContent = 'v' + j.version + ' · 数据目录：' + (j.data_dir || '') + ' · 程序目录：' + (j.program_dir || '');
+      el.onclick = function () {
+        try {
+          navigator.clipboard.writeText(j.data_dir || '');
+          el.textContent = '已复制数据目录：' + (j.data_dir || '');
+        } catch (e) {}
+      };
+    }).catch(() => {});
+}
+
 function setSyncMsg(text) {
   const el = document.getElementById("syncMsg");
   if (el) el.textContent = text;
@@ -1447,6 +1472,7 @@ try {
 } catch (e) {}
 loadContractStatus();
 loadExpiry();
+renderVersionFooter();
 // 支持 ?expiry=1 直接打开预警面板（方便做桌面快捷方式）
 try {
   if (/[?&]expiry=1/.test(location.search)) setTimeout(() => openExpiry(), 400);

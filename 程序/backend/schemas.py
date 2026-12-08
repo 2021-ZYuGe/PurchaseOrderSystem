@@ -171,6 +171,8 @@ class SystemInfo(BaseModel):
     machine: str
     python: str
     contract_sources: int
+    data_dir: str = ''
+    program_dir: str = ''
 
 
 class PartyA(BaseModel):

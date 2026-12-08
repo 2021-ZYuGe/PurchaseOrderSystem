@@ -861,6 +861,21 @@ export interface components {
             checked_at: string;
             /** Paths */
             paths?: components["schemas"]["PendingContract"][];
+            /**
+             * Configured
+             * @default true
+             */
+            configured: boolean;
+            /**
+             * Not Configured
+             * @default false
+             */
+            not_configured: boolean;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
         };
         /** SystemInfo */
         SystemInfo: {
@@ -877,6 +892,16 @@ export interface components {
             python: string;
             /** Contract Sources */
             contract_sources: number;
+            /**
+             * Data Dir
+             * @default
+             */
+            data_dir: string;
+            /**
+             * Program Dir
+             * @default
+             */
+            program_dir: string;
         };
         /** TermDeleted */
         TermDeleted: {

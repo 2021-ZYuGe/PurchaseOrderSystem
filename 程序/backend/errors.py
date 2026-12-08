@@ -76,6 +76,12 @@ class RequestIDMiddleware:
             # 的路径上只发出了响应头、正文丢掉，客户端会一直等。堆栈只进日志，响应体不带。
             _log.error('未处理异常 %s %s request_id=%s', scope.get('method'), scope.get('path'),
                        rid, exc_info=exc)
+            try:
+                from backend.crash import write_crash
+                write_crash(exc, context='请求 %s %s request_id=%s'
+                            % (scope.get('method'), scope.get('path'), rid))
+            except Exception:
+                pass
             if not response_started:
                 resp = JSONResponse(status_code=500,
                                     content={'code': 'internal_error',
@@ -163,4 +169,10 @@ def install_error_handlers(app: FastAPI) -> None:
         rid = _rid(request)
         _log.error('未处理异常 %s %s request_id=%s', request.method, request.url.path, rid,
                    exc_info=exc)
+        try:
+            from backend.crash import write_crash
+            write_crash(exc, context='请求 %s %s request_id=%s'
+                        % (request.method, request.url.path, rid))
+        except Exception:
+            pass
         return _json(500, 'internal_error', '服务内部错误，请重试', None, rid)

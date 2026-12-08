@@ -4,7 +4,10 @@
 运行：运行环境\\python.exe -m unittest discover -s backend/tests -p "test_*.py" -v
 """
 import json
+import os
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -65,23 +68,39 @@ class ErrorHandling(unittest.TestCase):
 
     def test_500_no_stack_and_log_has_request_id(self):
         app = create_app(make_config(), mount_static=False)
+        crash_dir = Path(tempfile.mkdtemp(prefix='caigou_crash_'))
+        old_crash = os.environ.get('CAIGOU_CRASH_DIR')
+        os.environ['CAIGOU_CRASH_DIR'] = str(crash_dir)
+        try:
+            @app.get('/_boom')
+            def boom():
+                raise RuntimeError('故意炸一下')
 
-        @app.get('/_boom')
-        def boom():
-            raise RuntimeError('故意炸一下')
+            with self.assertLogs('backend', level='INFO') as logs:
+                status, hdrs, body, error = call_app(app, '/_boom')
 
-        with self.assertLogs('backend', level='INFO') as logs:
-            status, hdrs, body, error = call_app(app, '/_boom')
-
-        self.assertEqual(status, 500)
-        data = self.assert_shape(body)
-        self.assertEqual(data['code'], 'internal_error')
-        self.assertIsNone(error, '异常应被中间件收住、不再抛给服务器——否则正文会丢（uvicorn 0.56 + Starlette 1.10 实测）')
-        rid = hdrs.get('x-request-id')
-        self.assertTrue(rid and rid != '-')
-        lines = [l for l in logs.output if rid in l]
-        self.assertGreaterEqual(len(lines), 2, '访问日志和错误日志都要带同一个请求 ID：\n' + '\n'.join(logs.output))
-        self.assertTrue(any('未处理异常' in l for l in lines))
+            self.assertEqual(status, 500)
+            data = self.assert_shape(body)
+            self.assertEqual(data['code'], 'internal_error')
+            self.assertIsNone(error, '异常应被中间件收住、不再抛给服务器——否则正文会丢（uvicorn 0.56 + Starlette 1.10 实测）')
+            rid = hdrs.get('x-request-id')
+            self.assertTrue(rid and rid != '-')
+            lines = [l for l in logs.output if rid in l]
+            self.assertGreaterEqual(len(lines), 2, '访问日志和错误日志都要带同一个请求 ID：\n' + '\n'.join(logs.output))
+            self.assertTrue(any('未处理异常' in l for l in lines))
+            crashes = list(crash_dir.glob('crash_*.txt'))
+            self.assertEqual(len(crashes), 1, '未捕获异常应落一份崩溃报告')
+            text = crashes[0].read_text(encoding='utf-8')
+            self.assertIn('Traceback', text)
+            self.assertIn('0.1.0', text)
+            self.assertIn('数据目录', text)
+            self.assertIn('故意炸一下', text)
+        finally:
+            if old_crash is None:
+                os.environ.pop('CAIGOU_CRASH_DIR', None)
+            else:
+                os.environ['CAIGOU_CRASH_DIR'] = old_crash
+            shutil.rmtree(crash_dir, ignore_errors=True)
 
 
 if __name__ == '__main__':
