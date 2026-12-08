@@ -23,6 +23,9 @@
 - 同步：`GET /api/sync/pending`（只读；导入动作仍在旧服务）
 - 订单：暂无端点（下单不落库，订单历史另立变更）
 
+旧接口（兼容层；路径与响应形状照旧页面，失败也返回 HTTP 200 + `{ok:false,error}`）：
+`/api/archive`、`/api/make_contract`、`/api/make_info_sheet`、`/api/contract_status`、`/api/contract_expiry`、`/api/save_contract_term`、`/api/delete_contract_term`、`/api/sync_contracts`、`/api/sync_status`、`/api/save_supplier`
+
 规划内容：
 - `api/`     按资源拆分的路由（products / suppliers / contracts / orders / documents / sync / system）
 - `core/`    领域逻辑，从 `工具/` 迁入，迁移期间不修改逻辑

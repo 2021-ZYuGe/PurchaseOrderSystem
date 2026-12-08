@@ -8,7 +8,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-from backend.api import contracts, documents, orders, products, suppliers, sync, system
+from backend.api import contracts, documents, legacy, orders, products, suppliers, sync, system
 from backend.errors import RequestIDMiddleware, install_error_handlers
 
 _log = logging.getLogger('backend')
@@ -29,6 +29,6 @@ def create_app(config) -> FastAPI:
             _log.warning('合同来源目录不可访问（仍可启动，页面上会提示）: %s', src)
 
     for router in (system.router, products.router, suppliers.router, contracts.router,
-                   documents.router, sync.router, orders.router):
+                   documents.router, sync.router, orders.router, legacy.router):
         app.include_router(router)
     return app

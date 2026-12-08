@@ -55,7 +55,7 @@
 
 ## 接着干从这里开始
 
-1. **阶段 1（保险）全部完成；阶段 2 进行中（2026-12-04）**：依赖已装（fastapi 0.165.2 / uvicorn 0.56.0 / click 8.5.1，`backend/requirements.txt`）；3.1 FastAPI 骨架已完成（`main.py`、`config.py`，配置缺失时 exit 2 并列出缺项）；3.2 已完成（请求 ID 中间件 + 统一错误 `{code,message,detail}` + 全局异常处理）；3.3 已完成（`backend/schemas.py` + 7 个资源模块、12 个端点，`/docs` 与 `/openapi.json` 验证通过）；3.4 已完成（全部路由同步 `def` 并由测试锁住；5 次串行 0.30s vs 5 个并发 0.32s，旧服务 0.38s / 0.37s；并发不串行由 sleep 测试证明）。下一步：**3.5 旧接口兼容层**（保留现有 10 个业务接口的路径与响应形状：`/api/archive`、`/api/make_contract`、`/api/make_info_sheet`、`/api/contract_status`、`/api/contract_expiry`、`/api/save_contract_term`、`/api/delete_contract_term`、`/api/sync_contracts`、`/api/sync_status`、`/api/save_supplier`；验证：旧页面在新服务端上功能与今天一致）
+1. **阶段 1（保险）全部完成；阶段 2 进行中（2026-12-04）**：依赖已装（fastapi 0.165.2 / uvicorn 0.56.0 / click 8.5.1，`backend/requirements.txt`）；3.1 FastAPI 骨架已完成；3.2 已完成（请求 ID + 统一错误 + 全局异常处理）；3.3 已完成（7 个资源模块、12 个端点，`/docs` 与 `/openapi.json` 验证通过）；3.4 已完成（同步 `def` + 并发验证）；3.5 **已实现但未勾**（10 个旧接口，接口级对拍与导入状态机均与旧服务一致；页面级验收要等 3.6 静态托管后用浏览器跑）。下一步：**3.6 后端托管旧前端静态目录 + 单实例检测**（双击一个 bat、单进程即可访问），完成后用 `_e2e/acceptance.js` 在新服务端上跑旧页面，通过后再把 3.5 与 3.6 一起勾掉
 2. 过渡期约束：`backend/core/` 下的三份副本（`store.py`、`contract_parser.py`、`docgen.py`）与 `工具/` 下的原文件在阶段 2 切换入口之前是并存的，改一处必须同步另一处
 3. 准入条件：改解析相关代码前先跑快照测试（`运行环境\python.exe -m unittest discover -s backend/tests -p "test_*.py" -v`，现在全绿）；口径基线随数据库内容变化，导入后需重建；目录分离在阶段 5（5.3）才做
 

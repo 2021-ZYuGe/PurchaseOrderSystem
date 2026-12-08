@@ -48,6 +48,7 @@
 - [x] 3.4 涉及文件与数据库的路由一律使用同步 `def`，不写 `async def`；验证：并发发起 5 个导出请求，耗时与旧多线程服务相当，不出现串行化
   完成（2026-12-04）：路由本来就是同步 `def`，新增两条测试把它锁住——`test_all_api_routes_are_sync`（反射检查 `/api/` 端点的 endpoint 不是协程）、`test_concurrent_sync_endpoints_are_not_serialized`（同一事件循环里 `asyncio.gather` 5 个 0.3 秒的同步端点，总耗时约 0.3 秒，远低于 1.5 秒的串行值；测试辅助为此新增 `call_app_async`）。真实导出对比（同机、同一 payload、各预热 2 次）：新后端 5 次串行 0.30s（单次 61ms）、5 个并发合计 0.32s（并发时单请求平均 283ms）；旧 `ThreadingHTTPServer` 串行 0.38s（76ms）、并发 0.37s（单请求平均 362ms）。两者相当（新略快），并发请求是重叠执行的；总耗时不会因并发缩短，是因为生成 docx 是 CPU 密集、受 GIL 限制——旧服务同样如此。27 项测试全绿
 - [ ] 3.5 旧接口兼容层：保留现有 10 个业务接口的路径与响应形状（`/api/archive`、`/api/make_contract`、`/api/make_info_sheet`、`/api/contract_status`、`/api/contract_expiry`、`/api/save_contract_term`、`/api/delete_contract_term`、`/api/sync_contracts`、`/api/sync_status`、`/api/save_supplier`）；验证：旧页面在新服务端上功能与今天一致
+  进展（2026-12-04）：实现完成——`backend/api/legacy.py` + `backend/services/legacy.py`（档案、最近订单金额匹配、期限登记、导入状态机都照搬旧服务；失败仍是 HTTP 200 + `{ok:false,error}`）。接口级对拍：同一份数据库副本上，旧服务与新后端分别调用 `/api/archive`、`/api/contract_status`、`/api/contract_expiry`、`/api/sync_status`、`/api/make_contract`、`/api/save_contract_term`、`/api/delete_contract_term`，去掉 `检查时间` / 路径 / 文件名后 JSON 完全一致。`/api/sync_contracts` 在整份项目副本里跑通 idle → running → 终态；同一批 3 份待导入文件下，新旧服务的最终 message **逐字相同**（这 3 份都是跳过件，两边都报“导入失败”，数据一份没动）。测试：34 项全绿（新增 7 项旧接口测试）。**页面级复核未做**：旧页面要等 3.6 静态托管后才能在新服务端上跑 `_e2e/acceptance.js`；本任务保持未勾，等那一步一起验
 - [ ] 3.6 后端托管前端静态目录并保留单实例检测；验证：双击一个 bat 即可访问，不需要第二个进程
 - [ ] 3.7 生成前端类型：`openapi-typescript` 输出 `web-next/src/types/api.d.ts`；验证：手动把某字段改名后，前端构建报类型错误
 
