@@ -87,7 +87,8 @@
   完成（2026-12-04）：`contract_sources` 由配置注入 store 扫描器（`set_contract_sources`；空列表 = 明确未配置，`None` = 旧内置候选目录）；`load_config` 允许空列表（缺键、空项仍报错）；`/api/sync/pending` 增加 `configured` / `not_configured` / `message`；`/api/contract_status.pending` 增加 `未配置` / `配置说明`；旧页启动时顶部红色引导（`#configGuide`）并在合同卡提示，新下单页顶部 `el-alert` 提示。验证：空配置时旧页显示“未配置合同目录…”（无 JS 错误），新页 body 含同文案；`/api/contract_status` 未配置 True、待导入 0；`/api/sync/pending` 为 `configured=False, not_configured=True, message=…`；配置为一个空目录时未配置 False、已检查目录正确、待导入 0；58 项测试全绿
 - [x] 5.7 数据体检命令：合并重名供应商、按正文校正名称、回填期限、回填甲方，全部幂等并输出前后对比；验证：在同一库上连续执行两次，第二次改动为 0
   完成（2026-12-04）：新增 `程序/工具/数据体检.py`——顺序调用四个既有工具（合并重名 → 按正文校正 → 回填期限 → 回填甲方），默认先 `.backup` 再写入，`--dry-run` 只预览；按六张表的内容哈希输出前后对比与 `REPORT` JSON。**修复快照误报**：`sqlite3.Row` 的 `repr` 含对象地址，必须先转 tuple 再哈希。验证：整份程序 + 数据副本连跑两次——两次 exit 0，第二次 `changed_tables: []`、六张表计数/哈希全不变（幂等）；工具摘要为合并 0、校正 0、期限 133 条（同值重写，内容不变）、甲方 0；每次生成备份
-- [ ] 5.8 启动器实现五步更新与回滚；验证：四类故障演练（断网、共享盘不可达、包损坏、迁移抛异常）全部退回旧版且可正常下单
+- [x] 5.8 启动器实现五步更新与回滚；验证：四类故障演练（断网、共享盘不可达、包损坏、迁移抛异常）全部退回旧版且可正常下单
+  完成（2026-12-04）：新增 `backend/updater.py`——五步：下载 → SHA256/zip 完整性校验 → 数据库 `.backup` + 停服 + 旧目录改名 → 解压换入 → 迁移 → 落定/回滚；`update_session` 约束数据目录写入，支持注入 `migrate` / `stop_service`；CLI `python -m backend.updater --source …`（必须从 `程序/` 外运行，Windows 不能重命名当前目录）。验证：6 项单元测试（断网 / 共享盘 / 包损坏 / 迁移异常回滚 / SHA 不匹配 / 成功替换），64 项全绿；真实程序 + 数据副本四类演练——每次 update 失败且 `rolled_back=True`，程序与数据库指纹恢复原样，回滚后用旧版真实下单导出成功（总额 104400），四类全部通过
 - [ ] 5.9 版本清单与灰度：`latest.json` 含 `paused`、`min_version`、`channel`；验证：把 `paused` 置 true 后，beta 机器不再安装
 - [ ] 5.10 页脚显示版本与数据目录，崩溃自动落盘；验证：人为制造一次未捕获异常，`数据/日志/` 下出现 crash 文件且含堆栈与版本
 
