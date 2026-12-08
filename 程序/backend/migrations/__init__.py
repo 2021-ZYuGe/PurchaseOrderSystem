@@ -27,9 +27,15 @@ def _baseline(conn):  # noqa: ARG001  baseline 不建表：现有库的表由 st
     return None
 
 
+def _index_by_contract_no(conn):
+    from backend.core.store import rebuild_imported_index
+    rebuild_imported_index(conn)
+
+
 # 现有库的基线：只记录版本，不改变结构。以后的结构变更按版本号往后追加。
 MIGRATIONS: List[Migration] = [
     Migration(1, 'baseline', _baseline),
+    Migration(2, 'imported_index_by_contract_no', _index_by_contract_no),
 ]
 
 

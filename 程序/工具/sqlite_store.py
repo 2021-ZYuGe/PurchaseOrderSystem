@@ -195,11 +195,13 @@ CREATE INDEX IF NOT EXISTS idx_history_supplier ON historical_order_items(suppli
 CREATE INDEX IF NOT EXISTS idx_history_contract ON historical_order_items(contract_no, filename);
 
 CREATE TABLE IF NOT EXISTS imported_contract_files (
-    path TEXT PRIMARY KEY,
+    contract_no TEXT PRIMARY KEY,
+    path TEXT NOT NULL,
     file_size INTEGER NOT NULL,
     mtime INTEGER NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_imported_path ON imported_contract_files(path);
 
 -- 遗留主库与现行 data.js 的 ID 体系不同，独立保存，避免错误混并。
 CREATE TABLE IF NOT EXISTS legacy_products (
@@ -1225,13 +1227,65 @@ def _write_imported_index(conn, index):
     now = time.strftime("%Y-%m-%d %H:%M:%S")
     normalized = {}
     for path, tag in index.items():
-        normalized[normalize_path(path)] = tag
-    for path, tag in normalized.items():
+        p = normalize_path(path)
+        no = contract_no_of(p)
+        if not no:
+            continue
+        normalized[no] = (p, tag)
+    for no, (path, tag) in normalized.items():
         size, mtime = str(tag).rsplit("|", 1)
         conn.execute(
-            "INSERT INTO imported_contract_files(path, file_size, mtime, updated_at) VALUES(?, ?, ?, ?)",
-            (path, int(size), int(mtime), now),
+            "INSERT OR REPLACE INTO imported_contract_files"
+            "(contract_no, path, file_size, mtime, updated_at) VALUES(?, ?, ?, ?, ?)",
+            (no, path, int(size), int(mtime), now),
         )
+
+
+def rebuild_imported_index(conn):
+    """把旧索引（path 主键）重建为 contract_no 主键；同单号多副本取最新一条。"""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(imported_contract_files)")}
+    if not cols:
+        conn.execute(
+            "CREATE TABLE imported_contract_files ("
+            " contract_no TEXT PRIMARY KEY, path TEXT NOT NULL, file_size INTEGER NOT NULL,"
+            " mtime INTEGER NOT NULL, updated_at TEXT NOT NULL)"
+        )
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_imported_path ON imported_contract_files(path)")
+        return {"rows_before": 0, "rows_after": 0, "duplicates": 0, "no_contract_no": 0}
+    if 'contract_no' in cols:
+        rows = conn.execute("SELECT contract_no, path, file_size, mtime, updated_at FROM imported_contract_files").fetchall()
+        return {"rows_before": len(rows), "rows_after": len(rows), "duplicates": 0, "no_contract_no": 0}
+    rows = conn.execute("SELECT path, file_size, mtime, updated_at FROM imported_contract_files").fetchall()
+    best, no_contract_no = {}, 0
+    for r in rows:
+        p = normalize_path(r[0])
+        no = contract_no_of(p)
+        if not no:
+            no_contract_no += 1
+            continue
+        rank = (str(r[3] or ""), int(r[2] or 0), p)
+        if no not in best or rank > best[no][0]:
+            best[no] = (rank, p, r[1], r[2], r[3])
+    conn.execute("ALTER TABLE imported_contract_files RENAME TO imported_contract_files_old")
+    conn.execute(
+        "CREATE TABLE imported_contract_files ("
+        " contract_no TEXT PRIMARY KEY, path TEXT NOT NULL, file_size INTEGER NOT NULL,"
+        " mtime INTEGER NOT NULL, updated_at TEXT NOT NULL)"
+    )
+    for no, (_rank, path, size, mtime, updated) in best.items():
+        conn.execute(
+            "INSERT INTO imported_contract_files(contract_no, path, file_size, mtime, updated_at)"
+            " VALUES(?, ?, ?, ?, ?)",
+            (no, path, size, mtime, updated),
+        )
+    conn.execute("DROP TABLE imported_contract_files_old")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_imported_path ON imported_contract_files(path)")
+    return {
+        "rows_before": len(rows),
+        "rows_after": len(best),
+        "duplicates": len(rows) - len(best) - no_contract_no,
+        "no_contract_no": no_contract_no,
+    }
 
 
 def save_imported_index(index):
