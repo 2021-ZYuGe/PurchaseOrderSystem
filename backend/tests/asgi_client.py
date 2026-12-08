@@ -34,11 +34,15 @@ async def call_app_async(app, path, method='GET', query=b'', headers=None, body=
     }
     messages = []
     state = {'sent_request': False}
+    idle = asyncio.Event()
 
     async def receive():
         if not state['sent_request']:
             state['sent_request'] = True
             return {'type': 'http.request', 'body': body, 'more_body': False}
+        # 请求体发完后连接保持打开（真实浏览器就是这样）。
+        # 若立刻回 http.disconnect，Starlette 的文件响应会以为客户端走了、中止发正文。
+        await idle.wait()
         return {'type': 'http.disconnect'}
 
     async def send(message):

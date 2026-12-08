@@ -55,7 +55,7 @@
 
 ## 接着干从这里开始
 
-1. **阶段 1（保险）全部完成；阶段 2 进行中（2026-12-04）**：依赖已装（fastapi 0.165.2 / uvicorn 0.56.0 / click 8.5.1，`backend/requirements.txt`）；3.1 FastAPI 骨架已完成；3.2 已完成（请求 ID + 统一错误 + 全局异常处理）；3.3 已完成（7 个资源模块、12 个端点，`/docs` 与 `/openapi.json` 验证通过）；3.4 已完成（同步 `def` + 并发验证）；3.5 **已实现但未勾**（10 个旧接口，接口级对拍与导入状态机均与旧服务一致；页面级验收要等 3.6 静态托管后用浏览器跑）。下一步：**3.6 后端托管旧前端静态目录 + 单实例检测**（双击一个 bat、单进程即可访问），完成后用 `_e2e/acceptance.js` 在新服务端上跑旧页面，通过后再把 3.5 与 3.6 一起勾掉
+1. **阶段 1（保险）全部完成；阶段 2 进行中（2026-12-04）**：依赖已装（fastapi 0.165.2 / uvicorn 0.56.0 / click 8.5.1，`backend/requirements.txt`）；3.1–3.4 已完成（骨架、错误结构、资源路由、同步 def 与并发）；3.5 已完成（10 个旧接口，接口级对拍 + 页面级 18 项 ALL PASS）；3.6 已完成（后端托管旧页面与运行时接口、单实例拦截、`start_backend.bat` 单进程启动、关页 6 秒自动退出）。下一步：**3.7 生成前端类型**（`openapi-typescript` 从 `/openapi.json` 生成 `web-next/src/types/api.d.ts`；验证：把某字段改名后前端构建报类型错误）——3.7 需要 Node/npm（PowerShell 里用 `npm.cmd`），并要给 `web-next/` 建最小 TS 工程
 2. 过渡期约束：`backend/core/` 下的三份副本（`store.py`、`contract_parser.py`、`docgen.py`）与 `工具/` 下的原文件在阶段 2 切换入口之前是并存的，改一处必须同步另一处
 3. 准入条件：改解析相关代码前先跑快照测试（`运行环境\python.exe -m unittest discover -s backend/tests -p "test_*.py" -v`，现在全绿）；口径基线随数据库内容变化，导入后需重建；目录分离在阶段 5（5.3）才做
 

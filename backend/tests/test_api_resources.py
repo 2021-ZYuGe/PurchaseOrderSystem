@@ -33,7 +33,7 @@ class ApiResources(unittest.TestCase):
         cls._out_dir = docgen.OUT_DIR
         store.DB_PATH = cls.db
         docgen.OUT_DIR = str(cls.tmp / 'out')
-        cls.app = create_app(make_config())
+        cls.app = create_app(make_config(), mount_static=False)
 
     @classmethod
     def tearDownClass(cls):
@@ -153,15 +153,15 @@ class ApiResources(unittest.TestCase):
                              '%s 必须用同步 def' % path)
 
     def test_concurrent_sync_endpoints_are_not_serialized(self):
-        app = create_app(make_config())
+        app = create_app(make_config(), mount_static=False)
 
-        @app.get('/api/_slow')
+        @app.get('/_slow')
         def slow():
             time.sleep(0.3)
             return {'ok': True}
 
         async def hit5():
-            return await asyncio.gather(*[call_app_async(app, '/api/_slow') for _ in range(5)])
+            return await asyncio.gather(*[call_app_async(app, '/_slow') for _ in range(5)])
 
         t0 = time.perf_counter()
         results = asyncio.run(hit5())

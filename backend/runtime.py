@@ -1,0 +1,79 @@
+# -*- coding: utf-8 -*-
+"""运行时：页面在线信号、自动退出、单实例用的端口占用检查。
+
+旧页面的 _alive.js 靠 /__alive 长连接判断“还有没有页面开着”；
+所有页面关掉约 6 秒后服务自动退出（一键更新进行中不退出）——这是旧系统的使用习惯，保留。
+"""
+import sys
+import threading
+import time
+from pathlib import Path
+
+_TOOLS = Path(__file__).resolve().parents[1] / '工具'
+if str(_TOOLS) not in sys.path:
+    sys.path.insert(0, str(_TOOLS))
+from paths import ROOT, WEB_DIR  # noqa: E402  唯一路径定义见 工具/paths.py
+
+_LOCK = threading.Lock()
+_ALIVE = {}            # 页面连接 id -> 最后活动时间
+_SEEN = False          # 是否出现过页面（没页面时不要自动退出）
+SERVER = None          # uvicorn.Server（serve.py 里赋值）
+STOP = threading.Event()
+
+
+def mark_alive(cid):
+    global _SEEN
+    with _LOCK:
+        _ALIVE[cid] = time.time()
+        _SEEN = True
+
+
+def mark_bye(cid):
+    with _LOCK:
+        _ALIVE.pop(cid, None)
+
+
+def alive_count():
+    with _LOCK:
+        return len(_ALIVE)
+
+
+def seen_pages():
+    return _SEEN
+
+
+def request_stop():
+    STOP.set()
+    if SERVER is not None:
+        SERVER.should_exit = True
+
+
+def watch_pages(grace=6.0):
+    """页面全关 grace 秒后自动退出；一键更新进行中不退出（与旧服务一致）。"""
+    empty_since = None
+    while not STOP.is_set():
+        time.sleep(0.5)
+        if not _SEEN:
+            empty_since = None
+            continue
+        sync_running = False
+        try:
+            from backend.services.legacy import sync_status
+            sync_running = sync_status().get('state') == 'running'
+        except Exception:
+            pass
+        if alive_count() == 0 and not sync_running:
+            if empty_since is None:
+                empty_since = time.time()
+            elif time.time() - empty_since >= grace:
+                request_stop()
+                return
+        else:
+            empty_since = None
+
+
+def port_in_use(port, host='127.0.0.1', timeout=0.3):
+    import socket
+    with socket.socket() as s:
+        s.settimeout(timeout)
+        return s.connect_ex((host, int(port))) == 0

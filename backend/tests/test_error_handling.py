@@ -20,7 +20,7 @@ from backend.app import create_app  # noqa: E402
 class ErrorHandling(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = create_app(make_config())
+        cls.app = create_app(make_config(), mount_static=False)
 
     def assert_shape(self, body):
         data = json.loads(body)
@@ -51,27 +51,27 @@ class ErrorHandling(unittest.TestCase):
         self.assertEqual(hdrs.get('x-request-id'), 'trace-abc-123')
 
     def test_validation_is_400_missing_field(self):
-        app = create_app(make_config())
+        app = create_app(make_config(), mount_static=False)
 
-        @app.get('/api/_need')
+        @app.get('/_need')
         def need(q: str):
             return {'q': q}
 
-        status, hdrs, body, error = call_app(app, '/api/_need')
+        status, hdrs, body, error = call_app(app, '/_need')
         self.assertEqual(status, 400)
         data = self.assert_shape(body)
         self.assertEqual(data['code'], 'missing_field')
         self.assertTrue(data['detail'])
 
     def test_500_no_stack_and_log_has_request_id(self):
-        app = create_app(make_config())
+        app = create_app(make_config(), mount_static=False)
 
-        @app.get('/api/_boom')
+        @app.get('/_boom')
         def boom():
             raise RuntimeError('故意炸一下')
 
         with self.assertLogs('backend', level='INFO') as logs:
-            status, hdrs, body, error = call_app(app, '/api/_boom')
+            status, hdrs, body, error = call_app(app, '/_boom')
 
         self.assertEqual(status, 500)
         data = self.assert_shape(body)
