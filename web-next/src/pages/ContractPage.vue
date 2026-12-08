@@ -339,12 +339,20 @@ function isReq(key: string): boolean {
 }
 
 function chooseMode(m: Mode) {
+  if (m === 'new' && mode.value === 'renew' && hasBData()) {
+    if (!window.confirm('首次签约会清空已填的乙方信息，继续？')) return
+  }
   mode.value = m
   if (m === 'new') {
     picked.value = null
     pickedTip.value = ''
     clearB()
   }
+}
+
+function hasBData(): boolean {
+  return Object.values(b).some((v) => String(v || '').trim() !== '') ||
+    String(form.t_order_amount || '').trim() !== ''
 }
 
 function chooseType(t: Type) {
@@ -400,6 +408,12 @@ function clearB() {
 function pickSup(name: string) {
   const hit = arch.value.find((s) => s.name === name)
   if (!hit) return
+  if (picked.value && picked.value.name !== hit.name && hasBData()) {
+    if (!window.confirm('选择另一家供应商会覆盖已填的乙方信息，继续？')) {
+      supName.value = picked.value.name
+      return
+    }
+  }
   picked.value = hit
   fillB(hit)
   const ex = expiryMap.value[hit.name]

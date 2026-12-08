@@ -183,6 +183,7 @@
       <div class="hint">地址只在这一单临时改，留空用默认地址；交货时间固定印 {{ ORDER_DELIVERY_YEAR }} 年，月/日导出后手填</div>
       <div class="row actions">
         <el-button type="primary" :loading="exporting" @click="exportDoc">导出订购清单（日常下单）</el-button>
+        <el-button :loading="exportingMain" @click="exportMain">导出主体合同（需签时用）</el-button>
         <el-button @click="clearAll">清空重来</el-button>
       </div>
     </el-card>
@@ -209,7 +210,7 @@ import {
   type Supplier,
 } from '../api/client'
 import ExpiryPanel from '../components/ExpiryPanel.vue'
-import { buildOrderDoc, DEFAULT_REMARK, DELIVERY_ADDR_DEFAULT, ORDER_DELIVERY_YEAR } from '../order/docx'
+import { buildMainContractDoc, buildOrderDoc, DEFAULT_REMARK, DELIVERY_ADDR_DEFAULT, ORDER_DELIVERY_YEAR } from '../order/docx'
 import { BUCKET_META, bucketOf, cnDate, daysLeft } from '../order/date'
 import {
   ORDER_PARTY_KEY,
@@ -260,6 +261,82 @@ const deliveryAddr = ref('')
 const imgPreview = ref(false)
 const previewSrc = ref('')
 const exporting = ref(false)
+const exportingMain = ref(false)
+
+// 草稿：刷新 / 关页再开都不丢已填内容（旧页刷新会丢产品行，这是 4.5 的新要求）
+const DRAFT_KEY = 'orderDraft_v1'
+const draftReady = ref(false)
+
+function saveDraft() {
+  if (!draftReady.value) return
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      supplierName: supplierName.value,
+      items: items.value,
+      pay: pay.value,
+      partyAName: partyAName.value,
+      partyAInfo: partyAInfo.value,
+      deliveryAddr: deliveryAddr.value,
+      exported: exported.value,
+    }))
+  } catch {
+    /* 存储不可用就跳过，不阻塞下单 */
+  }
+}
+
+function restoreDraft(list: Supplier[]): boolean {
+  let d: any = null
+  try {
+    d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null')
+  } catch {
+    d = null
+  }
+  if (!d || typeof d !== 'object') return false
+  let restored = false
+  if (typeof d.supplierName === 'string' && list.some((s) => s.name === d.supplierName)) {
+    supplierName.value = d.supplierName
+    activeSupplierName.value = d.supplierName
+    restored = true
+  }
+  if (Array.isArray(d.items)) {
+    items.value = d.items
+      .filter((it: any) => it && typeof it.key === 'string' && typeof it.name === 'string')
+      .map((it: any) => ({
+        key: it.key,
+        name: it.name,
+        spec: String(it.spec || ''),
+        image: String(it.image || ''),
+        images: Array.isArray(it.images) ? it.images.map(String) : [],
+        price: String(it.price ?? ''),
+        qty: String(it.qty ?? ''),
+        remark: String(it.remark ?? ''),
+        history: Array.isArray(it.history) ? it.history.map(Number).filter((n: number) => Number.isFinite(n)) : [],
+      }))
+    restored = restored || items.value.length > 0
+  }
+  if (d.pay === 'full' || d.pay === 'p30' || d.pay === 'p50' || d.pay === '') pay.value = d.pay
+  if (typeof d.partyAName === 'string' && PARTY_A_LIST.some((p) => p.name === d.partyAName)) {
+    partyAName.value = d.partyAName
+    if (!d.partyAInfo) partyAInfo.value = partyAInfoOf(d.partyAName)
+  }
+  if (d.partyAInfo && typeof d.partyAInfo === 'object') {
+    partyAInfo.value = {
+      contact: String(d.partyAInfo.contact || ''),
+      tel: String(d.partyAInfo.tel || ''),
+      email: String(d.partyAInfo.email || ''),
+      addr: String(d.partyAInfo.addr || ''),
+    }
+  }
+  if (typeof d.deliveryAddr === 'string') deliveryAddr.value = d.deliveryAddr
+  if (typeof d.exported === 'boolean') exported.value = d.exported
+  return restored
+}
+
+watch(
+  [supplierName, items, pay, partyAName, partyAInfo, deliveryAddr, exported],
+  saveDraft,
+  { deep: true },
+)
 
 // 合同到期：入口徽标、横幅、面板
 const expiryData = ref<ExpiryData | null>(null)
@@ -531,6 +608,7 @@ function clearAll() {
   activeSupplierName.value = ''
   try {
     sessionStorage.removeItem('lastSupplier')
+    localStorage.removeItem(DRAFT_KEY)
   } catch {
     /* 忽略 */
   }
@@ -543,6 +621,33 @@ function imgSrc(file: string) {
 function preview(file: string) {
   previewSrc.value = imgSrc(file)
   imgPreview.value = true
+}
+
+function downloadBlob(blob: Blob, filename: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = filename
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000)
+}
+
+async function exportMain() {
+  exportingMain.value = true
+  try {
+    const { blob, filename } = buildMainContractDoc({
+      partyAName: partyAName.value,
+      partyAAddr: String(partyAInfo.value.addr || '').trim(),
+      supplierName: supplier.value?.name || '＿＿＿＿＿＿＿＿＿＿',
+      supplierTel: supplier.value?.phone || '＿＿＿＿＿＿＿＿',
+      payThreshold: threshold.value,
+    })
+    downloadBlob(blob, filename)
+    ElMessage.success('主体合同已导出')
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  } finally {
+    exportingMain.value = false
+  }
 }
 
 async function exportDoc() {
@@ -607,19 +712,22 @@ onMounted(async () => {
     const res = await fetchSuppliers(200)
     suppliers.value = res.items || []
     supplierOptions.value = suppliers.value.slice(0, 12)
-    const last = sessionStorage.getItem('lastSupplier') || ''
-    if (last && suppliers.value.some((s) => s.name === last)) {
-      supplierName.value = last
-      activeSupplierName.value = last
-      autoPickPartyA()
+    const restored = restoreDraft(suppliers.value)
+    if (!restored) {
+      const last = sessionStorage.getItem('lastSupplier') || ''
+      if (last && suppliers.value.some((s) => s.name === last)) {
+        supplierName.value = last
+        activeSupplierName.value = last
+        autoPickPartyA()
+      }
     }
+    draftReady.value = true
   } catch (e) {
     ElMessage.error((e as Error).message)
   }
-  partyAInfo.value = partyAInfoOf(partyAName.value)
   if (!PARTY_A_LIST.some((p) => p.name === partyAName.value)) {
     partyAName.value = PARTY_A_DEFAULT
-    applyInfo(PARTY_A_DEFAULT)
+    partyAInfo.value = partyAInfoOf(PARTY_A_DEFAULT)
   }
 })
 

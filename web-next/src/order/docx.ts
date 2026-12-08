@@ -289,6 +289,9 @@ export const fmtAmt = (n: number): string => {
   return v.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 }
 
+export const fmt0 = (n: number): string =>
+  Number(n).toLocaleString('zh-CN', { maximumFractionDigits: 0 })
+
 export type OrderItemForDoc = {
   name: string
   spec: string
@@ -399,5 +402,89 @@ export async function buildOrderDoc(input: OrderDocInput): Promise<{ blob: Blob;
   const blob = doc.build()
   const tag = mainDate ? `_主合同${mainDate.replace(/-/g, '')}` : ''
   const filename = `产品订购清单_${supplierName}_${dstr.replace(/\D/g, '')}${tag}.docx`
+  return { blob, filename }
+}
+
+export type MainContractInput = {
+  partyAName: string
+  partyAAddr: string
+  supplierName: string
+  supplierTel: string
+  payThreshold: number
+}
+
+// 《购销框架合同》主体（首次合作 / 需重签用），从旧 app.js 的 exportMainContract 原样移植
+export function buildMainContractDoc(input: MainContractInput): { blob: Blob; filename: string } {
+  const { partyAName, partyAAddr, supplierName, supplierTel, payThreshold } = input
+  const today = new Date()
+  const dstr = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`
+  const endDate = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate())
+  endDate.setDate(endDate.getDate() - 1)
+  const endYear = endDate.getFullYear()
+  const endMonth = endDate.getMonth() + 1
+  const endDay = endDate.getDate()
+
+  const doc = new DocxBuilder()
+  const P = (t: string, o: Partial<Para> = {}) =>
+    doc.paras.push(Object.assign({ t, size: 21, line: 340 }, o))
+
+  P('购销框架合同', { align: 'center', bold: true, size: 32, spaceAfter: 240, line: 300 })
+  P('甲方（购货方）：' + partyAName)
+  if (partyAAddr) P('甲方地址：' + partyAAddr)
+  P('乙方（供货方）：' + supplierName)
+  P('根据《中华人民共和国民法典》及其有关法律法规，为明确甲乙双方的权利义务，甲、乙双方经友好协商，就乙方在合作期内为甲方供应产品，达成如下框架合同：', { spaceAfter: 200 })
+
+  P('一、产品的供应', { bold: true })
+  P('1、乙方向甲方供应产品的品种、数量、交货日期、交货地点及价格以附件的《产品订购清单》为准。甲方如有新的需求，可在本合同有效期限内与乙方继续签订《产品订购清单》。')
+  P('2、乙方接到甲方的购买需求时，应另行准备一定的数量作为备用量，以便及时退换。', { spaceAfter: 160 })
+
+  P('二、产品的质量与保证', { bold: true })
+  P('1、乙方向甲方供应的产品的质量应当符合该产品的国家标准和行业标准，没有国家标准和行业标准的按照通常标准或符合合同目的的特定标准。')
+  P('2、在乙方每次向甲方供应产品时，双方可在《产品订购清单》上对该产品的具体质量标准进行约定。乙方在向甲方交付产品的同时应当提交所供应产品合格证或质量保证书。')
+  P('3、乙方应对其供应的产品质量负责，承担因其产品存在质量问题所引起的全部责任，并赔偿因此给甲方造成的全部损失。乙方保证产品质量保证期为【1】年，自甲方收到货物时起算。', { spaceAfter: 160 })
+
+  P('三、供应产品的具体内容', { bold: true })
+  P('供货方式采用乙方一次性发货，除非甲方要求乙方分开发货，发货的运费全部均由乙方承担，若甲方有特殊要求的，则由甲乙双方协商解决。', { spaceAfter: 160 })
+
+  P('四、验收及标准', { bold: true })
+  P('1、对于乙方供应的产品，甲方在验收时采用本合同第二条的约定及国家相关法律法规规定作为验收标准及退换货依据。')
+  P('2、甲方在验收时，如发现产品不符合验收标准的，有权拒收不合格产品或要求乙方退换，乙方需在甲方要求后【3】日内如数补足或重新交付产品并经验收合格。', { spaceAfter: 160 })
+
+  P('五、供应产品的退换货', { bold: true })
+  P('1、乙方在任何时候须保证无条件退换不符合本合同约定及/或甲方要求的产品或者存在质量问题的产品。')
+  P('2、因乙方产品质量问题或非甲方原因导致的退换货，产生的全部运费及其他相关费用均由乙方负责。', { spaceAfter: 160 })
+
+  P('六、结算方式', { bold: true })
+  P(`1、甲方以银行转账的方式向乙方支付相应款项，具体的结算方式以双方另行签订的《产品订购清单》约定为准。订单总金额低于人民币${fmt0(payThreshold)}元的适用全额付款；达到${fmt0(payThreshold)}元及以上的，可选择30%或50%预付款方式。`)
+  P('2、乙方保证向甲方提供的发票为合法有效的。乙方应在收到货款后【15】个工作日内向甲方开具等额合法有效的税率为【13%】的增值税专用发票。')
+  P('3、乙方收款账户信息：')
+  P('开户名称：' + supplierName)
+  P('账　　号：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿')
+  P('开户行：＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿＿', { spaceAfter: 160 })
+
+  P('七、双方权利义务', { bold: true })
+  P('1、乙方应当保证其为所供应产品的品牌方，有权授权甲方在线上或线下售卖或赠送本协议项下的产品，保证其所供应的产品及推广素材符合国家相关法律法规的要求，不存在任何知识产权的瑕疵。')
+  P('2、双方在合作过程中获知的对方的商业秘密、订购信息等保密信息，在任何时候均不得向第三方披露或公开。', { spaceAfter: 160 })
+
+  P('八、违约责任', { bold: true })
+  P('1、任何一方没有充分、及时履行义务的，应当承担违约责任，赔偿给对方造成的全部损失。')
+  P('2、乙方逾期发货的，每逾期一天按逾期发货产品总价的1%计算违约金。乙方逾期超过7天的，甲方有权取消本订单。')
+  P('3、乙方不得向甲方员工、顾问等相关团队人员提供任何形式的不正当利益（款项或实物金额超过200元），否则甲方有权单方解除本协议且不承担任何违约责任。', { spaceAfter: 160 })
+
+  P('九、争议及诉讼管辖', { bold: true })
+  P('甲乙双方因履行本合同发生争议的，应友好协商解决；协商不成的，双方同意由甲方所在地人民法院管辖。', { spaceAfter: 160 })
+
+  P('十、其他', { bold: true })
+  P(`1、本合同期限为【壹】年，自【${today.getFullYear()}】年【${today.getMonth() + 1}】月【${today.getDate()}】日起至【${endYear}】年【${endMonth}】月【${endDay}】日止。`)
+  P('2、本合同自双方盖章之日起生效，一式贰份，甲乙双方各执壹份，具有同等法律效力。')
+  P('3、本合同附件《产品订购清单》作为本合同的一部分，与本合同具有同等法律效力。', { spaceAfter: 320 })
+
+  P(`甲方（盖章）：${partyAName}　　　　乙方（盖章）：${supplierName}`)
+  P('法定代表人（签字/盖章）：　　　　　　　　　　　法定代表人（签字/盖章）：')
+  P(`乙方联系电话：${supplierTel}`)
+  P(`签署日期：${dstr}　　　　　　　　　　签署日期：${dstr}`, { spaceBefore: 160 })
+
+  const blob = doc.build()
+  const filename = `购销框架合同_${supplierName}_${dstr.replace(/\D/g, '')}.docx`
   return { blob, filename }
 }
