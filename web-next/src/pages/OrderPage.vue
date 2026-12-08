@@ -40,6 +40,39 @@
       </div>
     </el-card>
 
+    <el-card v-if="supplier" class="block contract-card" :class="contractTone">
+      <template #header>主合同状态</template>
+      <div class="cb-title">{{ contractTitle }}</div>
+      <div v-if="supplier.latest_sign_date" class="cb-line">
+        最近签约：<b>{{ cnDate(supplier.latest_sign_date) }}</b>
+        <span v-if="supplier.latest_sign_contract"> · {{ supplier.latest_sign_contract }}</span>
+      </div>
+      <div v-for="g in partyGroups" :key="g.name" class="cb-line">
+        甲方：<b>{{ g.name || '未识别' }}</b> · {{ g.contracts }} 份 · 最近
+        {{ g.latest_sign ? cnDate(g.latest_sign) : '无签约日期' }}<template v-if="g.latest_contract">（{{ g.latest_contract }}）</template>
+        <div v-if="g.end" class="cb-sub">
+          期限 {{ g.start ? cnDate(g.start) + ' 至 ' : '至 ' }}{{ cnDate(g.end) }}
+          <span class="cb-tag">{{ g.pending ? '待确认' : dayInfo(g.end) }}</span>
+        </div>
+        <div v-else class="cb-sub">期限：未登记到期日</div>
+      </div>
+      <div v-if="currentExpiry && currentExpiry.到期日" class="cb-line">
+        合同有效期：{{ currentExpiry.起始日 ? cnDate(currentExpiry.起始日) + ' 至 ' : '至 ' }}
+        <b>{{ cnDate(currentExpiry.到期日) }}</b>
+        <span class="cb-tag">{{ dayText(currentExpiry) }}</span>
+        <span v-if="currentExpiry.待确认" class="cb-tag warn">需核对</span>
+      </div>
+      <div v-else-if="supplier.contract_count" class="cb-line">
+        合同期限：<span class="warn-text">未登记到期日</span>
+        <el-button link type="primary" @click="expiryOpen = true">去登记</el-button>
+      </div>
+      <div class="hint">{{ partyHint }}</div>
+      <div class="hint">日期取自合同正文“已于…签订《购销框架合同》”一句。本次下单只需出《产品订购清单》，清单内自动引用该日期，无需重复签约主体合同。</div>
+      <div v-if="freshness" class="hint">
+        数据更新 {{ (freshness.data_updated_at || '').slice(0, 16) }} · 待导入 {{ pendingCount }} 份
+      </div>
+    </el-card>
+
     <el-card v-if="supplier" class="block">
       <template #header><span class="step">2</span>选择产品</template>
       <div class="row">
@@ -164,9 +197,20 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 
-import { fetchExpiry, fetchSuppliers, searchProducts, type ExpiryData, type Product, type Supplier } from '../api/client'
+import {
+  fetchContractStatus,
+  fetchExpiry,
+  fetchSuppliers,
+  searchProducts,
+  type ExpiryData,
+  type ExpiryItem,
+  type Freshness,
+  type Product,
+  type Supplier,
+} from '../api/client'
 import ExpiryPanel from '../components/ExpiryPanel.vue'
 import { buildOrderDoc, DEFAULT_REMARK, DELIVERY_ADDR_DEFAULT, ORDER_DELIVERY_YEAR } from '../order/docx'
+import { BUCKET_META, bucketOf, cnDate, daysLeft } from '../order/date'
 import {
   ORDER_PARTY_KEY,
   PARTY_A_CODES,
@@ -220,6 +264,9 @@ const exporting = ref(false)
 // 合同到期：入口徽标、横幅、面板
 const expiryData = ref<ExpiryData | null>(null)
 const expiryOpen = ref(false)
+const freshness = ref<Freshness | null>(null)
+const pendingCount = ref(0)
+const partyAAuto = ref('')
 const badgeCount = computed(() => {
   const c = expiryData.value?.counts || {}
   return (c.d3 || 0) + (c.d7 || 0) + (c.d30 || 0)
@@ -251,6 +298,78 @@ async function loadExpiry() {
   } catch {
     /* 到期数据读不到就不显示 */
   }
+  try {
+    const st = await fetchContractStatus()
+    if (st.ok && st.data) {
+      freshness.value = st.data.freshness || null
+      pendingCount.value = st.data.pending?.pending_count || 0
+    }
+  } catch {
+    /* 新鲜度读不到就留空 */
+  }
+}
+
+const partyGroups = computed(() => supplier.value?.parties || [])
+const currentExpiry = computed<ExpiryItem | null>(() => {
+  const name = supplier.value?.name
+  return (expiryData.value?.items || []).find((it) => it.供应商 === name) || null
+})
+const contractTitle = computed(() => {
+  if (!supplier.value) return ''
+  const count = supplier.value.contract_count || supplier.value.history_count || 0
+  const main = supplier.value.main_contract_date
+  if (main) return `✓ 已有主合同 · 共 ${count} 份历史合同`
+  if (count) return `有 ${count} 份历史合同，但未识别到主合同日期`
+  return '该供应商走月结模式（无框架合同）'
+})
+const contractTone = computed(() => {
+  const end = currentExpiry.value?.到期日
+  if (!end) return ''
+  const dl = daysLeft(end)
+  if (dl !== null && dl <= 7) return 'tone-red'
+  return ''
+})
+const partyHint = computed(() => {
+  if (!supplier.value) return ''
+  const groups = partyGroups.value
+  const g = groups.find((x) => x.name === partyAName.value)
+  let text = ''
+  if (groups.length && !g) {
+    text = '该供应商没有这家甲方的合同，清单中的主合同日期将留空'
+  } else if (g) {
+    text = `该甲方 ${g.contracts} 份合同${g.main_date ? '，主合同日期取 ' + g.main_date : ''}`
+  }
+  if (partyAAuto.value && partyAAuto.value === partyAName.value) {
+    text = (text ? text + ' · ' : '') + '已按历史合同自动选择'
+  }
+  return text
+})
+
+function dayInfo(end: string): string {
+  const dl = daysLeft(end)
+  if (dl === null) return '未登记'
+  const meta = BUCKET_META[bucketOf(dl)] || BUCKET_META.unknown
+  return dl < 0 ? `已过期 ${-dl} 天` : dl === 0 ? '今天到期' : `${meta.label} · 剩 ${dl} 天`
+}
+
+function dayText(it: ExpiryItem): string {
+  if (!it.到期日) return ''
+  const dl = it.剩余天数 != null ? it.剩余天数 : daysLeft(it.到期日)
+  if (dl === null) return ''
+  const meta = BUCKET_META[it.档位 || bucketOf(dl)] || BUCKET_META.unknown
+  return dl < 0 ? `已过期 ${-dl} 天` : dl === 0 ? '今天到期' : `${meta.label} · 剩 ${dl} 天`
+}
+
+function autoPickPartyA() {
+  partyAAuto.value = ''
+  const groups = partyGroups.value.filter((g) => g.name && (g.contracts || 0) > 0)
+  if (!groups.length) return
+  if (groups.some((g) => g.name === partyAName.value)) return
+  const target = groups[0]
+  partyAName.value = target.name
+  partyAAuto.value = target.name
+  localStorage.setItem(ORDER_PARTY_KEY, target.name)
+  partyAInfo.value = partyAInfoOf(target.name)
 }
 
 function onVisible() {
@@ -290,6 +409,7 @@ function onSupplierChange(name: string) {
     productOptions.value = []
     productPick.value = ''
   }
+  autoPickPartyA()
 }
 
 async function searchProductsRemote(q: string) {
@@ -385,6 +505,7 @@ function onThreshold(v: number | undefined) {
 }
 
 function onPartyAChange(name: string) {
+  partyAAuto.value = ''
   localStorage.setItem(ORDER_PARTY_KEY, name)
   partyAInfo.value = partyAInfoOf(name)
 }
@@ -400,6 +521,7 @@ function resetOrder() {
   deliveryAddr.value = ''
   productPick.value = ''
   productOptions.value = []
+  partyAAuto.value = ''
 }
 
 function clearAll() {
@@ -439,7 +561,10 @@ async function exportDoc() {
   exporting.value = true
   try {
     const group = supplier.value.parties?.find((g) => g.name === partyAName.value)
-    const mainDate = (group?.main_date || supplier.value.main_contract_date || '') as string
+    const groups = supplier.value.parties || []
+    const mainDate = (groups.length
+      ? (group?.main_date || '')
+      : (supplier.value.main_contract_date || '')) as string
     const { blob, filename } = await buildOrderDoc({
       supplierName: supplier.value.name,
       partyAName: partyAName.value,
@@ -486,6 +611,7 @@ onMounted(async () => {
     if (last && suppliers.value.some((s) => s.name === last)) {
       supplierName.value = last
       activeSupplierName.value = last
+      autoPickPartyA()
     }
   } catch (e) {
     ElMessage.error((e as Error).message)
@@ -664,5 +790,41 @@ onUnmounted(() => {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.contract-card.tone-red {
+  background: #fdecea;
+}
+
+.cb-title {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.cb-line {
+  line-height: 1.9;
+}
+
+.cb-sub {
+  color: #5f6b7a;
+  font-size: 12px;
+}
+
+.cb-tag {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 9px;
+  background: #eef4fc;
+  color: #1a5fb4;
+  font-size: 11px;
+}
+
+.cb-tag.warn {
+  background: #f3e5f5;
+  color: #6a1b9a;
+}
+
+.warn-text {
+  color: #8a5a00;
 }
 </style>
