@@ -11,7 +11,9 @@ import sqlite3
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable, List, Optional, Sequence
+from typing import Callable, List, Optional, Sequence
+
+from backend.backup import backup_database
 
 
 @dataclass(frozen=True)
@@ -44,17 +46,21 @@ def applied_versions(db_path) -> List[int]:
         conn.close()
 
 
-def migrate(db_path, migrations: Optional[Sequence[Migration]] = None) -> List[int]:
+def migrate(db_path, migrations: Optional[Sequence[Migration]] = None,
+            backup: bool = True) -> List[int]:
     """应用所有未执行的迁移，返回本次应用的版本号。
 
+    有 pending 迁移且库文件已存在时，先做一次 `.backup`（升级前备份）。
     整批迁移一个事务：第二条失败时，第一条的建表 / 改数据也会一起回滚。
     """
+    path = Path(db_path)
+    existed = path.exists()
     items = sorted(list(migrations if migrations is not None else MIGRATIONS), key=lambda m: m.version)
     versions = [m.version for m in items]
     if len(set(versions)) != len(versions):
         raise ValueError('迁移版本号重复：%s' % versions)
 
-    conn = sqlite3.connect(str(db_path), timeout=30)
+    conn = sqlite3.connect(str(path), timeout=30)
     conn.isolation_level = None  # 手动控制事务
     try:
         conn.execute(
@@ -67,6 +73,12 @@ def migrate(db_path, migrations: Optional[Sequence[Migration]] = None) -> List[i
         pending = [m for m in items if m.version not in applied]
         if not pending:
             return []
+
+        if backup and existed:
+            conn.close()
+            backup_database(path, reason='before_migration')
+            conn = sqlite3.connect(str(path), timeout=30)
+            conn.isolation_level = None
 
         conn.execute('BEGIN IMMEDIATE')
         try:

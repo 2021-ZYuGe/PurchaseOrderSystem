@@ -75,7 +75,8 @@
 
 - [x] 5.1 引入 `schema_version` 表与迁移框架，迁移逐条事务化；验证：在数据库副本上故意让第二条迁移抛异常，第一条也随之回滚
   完成（2026-12-04）：新增 `backend/migrations/`（`Migration`、`MIGRATIONS` 基线 1、`migrate(db_path, migrations=None)`、`applied_versions`）。整批未应用迁移在**一个事务**内执行，每条再用 SAVEPOINT 包住；任意失败整批 ROLLBACK。`schema_version(version, name, applied_at)` 只应用一次。验证：新增 4 项测试（应用 / 幂等 / 第二条失败整批回滚 / 版本号重复拒绝），45 项全绿；在 `data/purchase.db` 副本上跑合成迁移（v900 建表、v901 抛异常）——两张表都被回滚、版本记录为空、原表行数不变（709/1061/155/53）；基线迁移在副本上应用一次后再跑返回空。**说明**：目前是独立模块，尚未挂到启动流程（重构期避免对真实库写入），接入点在 5.3 目录分离后统一处理
-- [ ] 5.2 升级前备份改用 `.backup`；验证：备份文件可独立打开且 `PRAGMA integrity_check` 返回 ok
+- [x] 5.2 升级前备份改用 `.backup`；验证：备份文件可独立打开且 `PRAGMA integrity_check` 返回 ok
+  完成（2026-12-04）：新增 `backend/backup.py`——`backup_database(db_path, reason, backup_dir=None)` 用 SQLite backup API（非复制文件），写临时文件 → `PRAGMA integrity_check` → 原子改名；命名沿用旧系统 `purchase_<时间戳>_<原因>.db`，落在库同级 `backups/`。`migrate` 在**有 pending 且库文件已存在**时先自动备份（reason=`before_migration`），备份失败迁移不开始。验证：新增 5 项测试（独立打开 / 完整性、WAL 未合并、迁移前自动备份、全新文件不备份、无 pending 不重复备份），50 项全绿；真实库副本上备份独立打开 `integrity_check=ok`、行数一致（709/1061/155/53），迁移前备份里不含迁移后的表
 - [ ] 5.3 按 `程序/` `数据/` `配置/` 搬运目录（此时才搬），只改 `paths.py`；验证：搬运后除 `paths.py` 与文件重命名外无其它代码改动
 - [ ] 5.4 路径白名单限制对 `数据/` 的写操作；验证：更新过程中对 `数据/` 的写入只有备份与恢复两处
 - [ ] 5.5 收录索引主键改为 S 单号并重建；验证：重建前后 `contracts` 份数不变，索引行数与唯一单号数相等
