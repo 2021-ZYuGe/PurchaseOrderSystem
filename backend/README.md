@@ -14,6 +14,15 @@
 
 错误响应统一 `{code, message, detail}`；每个响应带 `X-Request-ID`，日志用同一个 ID 串联。
 
+接口（2026-12-04，全部同步 `def`、Pydantic 契约；`/docs` 可看，`/openapi.json` 是契约）：
+- 系统：`GET /api/health`、`GET /api/system/freshness`、`GET /api/system/info`
+- 产品：`GET /api/products?q=&supplier=&limit=&offset=`
+- 供应商：`GET /api/suppliers?q=&limit=&offset=`、`GET /api/suppliers/{name}/status?today=`
+- 合同：`GET /api/contracts`、`GET /api/contracts/expiry?today=`、`POST` / `DELETE /api/contracts/terms`
+- 文档：`POST /api/documents/contract`、`POST /api/documents/info-sheet`
+- 同步：`GET /api/sync/pending`（只读；导入动作仍在旧服务）
+- 订单：暂无端点（下单不落库，订单历史另立变更）
+
 规划内容：
 - `api/`     按资源拆分的路由（products / suppliers / contracts / orders / documents / sync / system）
 - `core/`    领域逻辑，从 `工具/` 迁入，迁移期间不修改逻辑

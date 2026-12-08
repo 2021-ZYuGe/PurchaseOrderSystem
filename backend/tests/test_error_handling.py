@@ -1,62 +1,20 @@
 # -*- coding: utf-8 -*-
 """统一错误结构与请求 ID：响应形状、无堆栈、日志能用请求 ID 串起来。
 
-不引入 httpx / TestClient：用标准库直接把 ASGI 应用跑一遍（见 call_app）。
 运行：运行环境\\python.exe -m unittest discover -s backend/tests -p "test_*.py" -v
 """
-import asyncio
 import json
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJ = HERE.parents[1]
 sys.path.insert(0, str(PROJ))
+sys.path.insert(0, str(HERE))
 
+from asgi_client import call_app, make_config  # noqa: E402
 from backend.app import create_app  # noqa: E402
-from backend.config import LocalConfig  # noqa: E402
-
-
-def make_config():
-    return LocalConfig(contract_sources=(str(Path(tempfile.gettempdir())),),
-                       machine_name='测试机', port=8899, path=Path('测试-配置.json'))
-
-
-def call_app(app, path, method='GET', query=b'', headers=None, body=b''):
-    """执行一次 ASGI 请求，返回 (status, headers, body, 未捕获异常)。"""
-    scope = {
-        'type': 'http', 'asgi': {'version': '3.0', 'spec_version': '2.3'},
-        'http_version': '1.1', 'method': method, 'scheme': 'http', 'root_path': '',
-        'path': path, 'raw_path': path.encode('utf-8'), 'query_string': query,
-        'headers': [(k.lower().encode('latin-1'), v.encode('latin-1')) for k, v in (headers or [])],
-        'client': ('127.0.0.1', 45678), 'server': ('127.0.0.1', 8899),
-    }
-    messages = []
-    state = {'sent_request': False}
-
-    async def receive():
-        if not state['sent_request']:
-            state['sent_request'] = True
-            return {'type': 'http.request', 'body': body, 'more_body': False}
-        return {'type': 'http.disconnect'}
-
-    async def send(message):
-        messages.append(message)
-
-    error = None
-    try:
-        asyncio.run(app(scope, receive, send))
-    except BaseException as e:      # 正常情况下 500 已被中间件收住，这里应为 None
-        error = e
-    status = next((m['status'] for m in messages if m['type'] == 'http.response.start'), None)
-    hdrs = {}
-    for m in messages:
-        if m['type'] == 'http.response.start':
-            hdrs = {k.decode('latin-1').lower(): v.decode('latin-1') for k, v in m['headers']}
-    raw = b''.join(m.get('body', b'') for m in messages if m['type'] == 'http.response.body')
-    return status, hdrs, raw, error
 
 
 class ErrorHandling(unittest.TestCase):
