@@ -33,6 +33,9 @@
   --radius: 10px;
   --radius-sm: 6px;
   --shadow: 0 1px 2px rgba(16, 42, 67, 0.06);
+  --sidebar-w: 208px;
+  --sidebar-w-collapsed: 56px;
+  --context-bar-h: 44px;
 
   /* Element Plus 主题覆盖（主色及其 5 档浅色 / 1 档深色） */
   --el-color-primary: #2a6fb8;
@@ -94,4 +97,72 @@ body {
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 600;
+}
+
+/* 顶部吸顶上下文条：下单页与主合同页共用 */
+.context-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--context-bar-h);
+  padding: 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+}
+
+.ctx-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.ctx-label {
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ctx-name {
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.ctx-sep {
+  color: var(--border);
+}
+
+.ctx-total {
+  color: var(--danger);
+  font-variant-numeric: tabular-nums;
+}
+
+.ctx-placeholder {
+  color: var(--text-subtle);
+}
+
+.ctx-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--brand);
+  font-family: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ctx-link:hover {
+  text-decoration: underline;
 }

@@ -14,8 +14,10 @@ export type LegacyPending = SyncPending & {
   已配置?: boolean
   待导入数量?: number
   最新日期?: string
+  最新文件?: string
   待导入样例?: string[]
   不可用目录?: string[]
+  已检查目录?: string[]
   检查时间?: string
 }
 

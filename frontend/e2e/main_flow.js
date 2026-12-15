@@ -79,13 +79,14 @@ const PARTY_B = "广州普惠优品电子商贸有限公司";
     "main.docx",
   );
 
-  // ---- 到期面板：分档标签 ----
+  // ---- 到期页面：分档标签 ----
   if (old) {
     const btn = page.locator(".eb-btn");
     if (await btn.count()) await btn.first().click();
     else await page.evaluate(() => window.openExpiry && window.openExpiry());
   } else {
-    await page.getByRole("button", { name: /合同到期/ }).click();
+    await page.locator(".sb-item", { hasText: "合同到期" }).click();
+    await page.waitForSelector(".exp-tab", { timeout: 10000 });
   }
   await page.waitForTimeout(700);
   const expiryTabs = await page.$$eval(".exp-tab", (els) => els.map((e) => e.textContent.trim()));

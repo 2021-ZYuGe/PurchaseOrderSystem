@@ -1,26 +1,34 @@
 <template>
   <div class="order-page">
-    <teleport to="#expiry-slot">
-      <el-button class="expiry-btn" @click="expiryOpen = true">
-        合同到期<span v-if="badgeCount" class="badge">{{ badgeCount > 99 ? '99+' : badgeCount }}</span>
-      </el-button>
-    </teleport>
-    <el-alert v-if="bannerText" :type="bannerUrgent ? 'error' : 'warning'" :closable="false" show-icon class="expiry-banner">
-      <div class="banner-row">
-        <span>{{ bannerText }}</span>
-        <el-button size="small" @click="expiryOpen = true">查看并处理</el-button>
+    <div v-if="supplierName" class="context-bar order-context">
+      <div class="ctx-main">
+        <span class="ctx-label">当前供应商</span>
+        <b class="ctx-name">{{ supplier?.name || supplierName }}</b>
+        <span class="ctx-sep">·</span>
+        <span>已选 {{ items.length }} 个产品</span>
+        <span class="ctx-sep">·</span>
+        <span>总金额 <b class="ctx-total">¥{{ fmt(total) }}</b></span>
       </div>
-    </el-alert>
-    <ExpiryPanel v-model="expiryOpen" @changed="loadExpiry" />
+      <button type="button" class="ctx-link" @click="scrollToSummary">查看汇总与导出</button>
+    </div>
 
-    <el-alert
-      v-if="pendingUnconfigured"
-      type="warning"
-      :closable="false"
-      title="未配置合同目录"
-      :description="pendingMessage || '请在 config/本机.json 的 contract_sources 中填写至少一个合同目录，保存后刷新页面。'"
-      show-icon
-    />
+    <el-card v-if="bannerText" class="block expiry-card" :class="{ 'expiry-card-urgent': bannerUrgent }">
+      <div class="expiry-head">
+        <div class="expiry-head-text">
+          <div class="expiry-title"><el-icon><Warning /></el-icon>合同到期提醒</div>
+          <div class="expiry-summary">{{ bannerText }}</div>
+        </div>
+        <el-button @click="goExpiry()">查看全部</el-button>
+      </div>
+      <div v-if="upcomingSuppliers.length" class="expiry-list">
+        <div v-for="it in upcomingSuppliers" :key="it.供应商" class="expiry-item">
+          <span class="expiry-name">{{ it.供应商 }}</span>
+          <span class="expiry-date">{{ cnDate(it.到期日) }}</span>
+          <span class="expiry-days" :style="{ color: bucketColor(it) }">{{ dayText(it) }}</span>
+        </div>
+      </div>
+    </el-card>
+
     <el-alert
       v-if="emptyData"
       type="error"
@@ -81,25 +89,10 @@
       </div>
       <div v-else-if="supplier.contract_count" class="cb-line">
         合同期限：<span class="warn-text">未登记到期日</span>
-        <el-button link type="primary" @click="expiryOpen = true">去登记</el-button>
+        <el-button link type="primary" @click="goExpiry(supplier.name)">去登记</el-button>
       </div>
       <div class="hint">{{ partyHint }}</div>
       <div class="hint">日期取自合同正文“已于…签订《购销框架合同》”一句。本次下单只需出《产品订购清单》，清单内自动引用该日期，无需重复签约主体合同。</div>
-      <div v-if="pendingUnconfigured" class="hint warn-text">{{ pendingMessage }}</div>
-      <template v-else-if="freshness">
-        <div class="hint">
-          数据更新 {{ (freshness.data_updated_at || '').slice(0, 16) }} · 合同台账 {{ freshness.contract_records }} 份 · 已收录 {{ pendingImported }} 个文件
-        </div>
-        <div v-if="pendingCount" class="hint warn-text">
-          发现 {{ pendingCount }} 份新合同还没导入<template v-if="pendingLatest">（最新 {{ String(pendingLatest).slice(0, 10) }}）</template>
-          <el-button link type="primary" :loading="syncing" @click="startSync">立即更新</el-button>
-          <span v-if="syncMessage"> · {{ syncMessage }}</span>
-        </div>
-        <div v-else-if="pendingUnavailable.length" class="hint">
-          合同来源目录未连接：{{ pendingUnavailable[0] }}
-        </div>
-        <div v-else-if="pendingCheckedAt" class="hint">已核对合同来源目录，没有未导入的新合同。</div>
-      </template>
     </el-card>
 
     <el-card v-if="supplier" class="block">
@@ -182,7 +175,7 @@
       <el-alert v-if="payNote" :type="belowThreshold ? 'warning' : 'info'" :closable="false" :title="payNote" show-icon />
     </el-card>
 
-    <el-card v-if="items.length" class="block">
+    <el-card v-if="items.length" id="orderSummaryCard" class="block">
       <template #header><span class="step">5</span>汇总与甲方</template>
       <div class="total-line">总金额：<b class="total">{{ fmt(total) }} 元</b></div>
       <div class="pay-detail">{{ payDetail }}</div>
@@ -224,27 +217,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Close, Phone, Switch } from '@element-plus/icons-vue'
+import { Close, Phone, Switch, Warning } from '@element-plus/icons-vue'
 
 import {
-  fetchContractStatus,
-  fetchExpiry,
   fetchProductCount,
   fetchSuppliers,
-  fetchSyncStatus,
   fetchSystemInfo,
-  postJson,
   searchProducts,
-  type ExpiryData,
   type ExpiryItem,
-  type Freshness,
-  type LegacyPending,
   type Product,
   type Supplier,
 } from '../api/client'
-import ExpiryPanel from '../components/ExpiryPanel.vue'
+import { useSystem } from '../composables/useSystem'
 import { buildMainContractDoc, buildOrderDoc, DEFAULT_REMARK, DELIVERY_ADDR_DEFAULT, ORDER_DELIVERY_YEAR } from '../order/docx'
 import { BUCKET_META, bucketOf, cnDate, daysLeft } from '../order/date'
 import { companySuppliers } from '../order/suppliers'
@@ -402,26 +389,11 @@ watch(
   { deep: true },
 )
 
-// 合同到期：入口徽标、横幅、面板
-const expiryData = ref<ExpiryData | null>(null)
-const expiryOpen = ref(false)
-const freshness = ref<Freshness | null>(null)
-const pendingCount = ref(0)
-const pendingUnconfigured = ref(false)
-const pendingMessage = ref('')
-const pendingLatest = ref('')
-const pendingSample = ref<string[]>([])
-const pendingUnavailable = ref<string[]>([])
-const pendingImported = ref(0)
-const pendingCheckedAt = ref('')
-const syncing = ref(false)
-const syncMessage = ref('')
+// 合同到期：数据来自全局状态（侧栏徽标、提醒卡片、到期页共用）
+const router = useRouter()
+const { expiryData } = useSystem()
 const emptyData = ref(false)
 const partyAAuto = ref('')
-const badgeCount = computed(() => {
-  const c = expiryData.value?.counts || {}
-  return (c.d3 || 0) + (c.d7 || 0) + (c.d30 || 0)
-})
 const bannerUrgent = computed(() => {
   const c = expiryData.value?.counts || {}
   return (c.expired || 0) + (c.d3 || 0) + (c.d7 || 0) > 0
@@ -442,30 +414,30 @@ const bannerText = computed(() => {
   return `合同到期：${parts.join(' · ')}（共 ${d.total} 家供应商，数据截至 ${d.today}）`
 })
 
-async function loadExpiry() {
-  try {
-    const j = await fetchExpiry()
-    if (j.ok) expiryData.value = j.data
-  } catch {
-    /* 到期数据读不到就不显示 */
-  }
-  try {
-    const st = await fetchContractStatus()
-    if (st.ok && st.data) {
-      freshness.value = st.data.freshness || null
-      const p = (st.data.pending || {}) as LegacyPending
-      pendingCount.value = p.待导入数量 ?? p.pending_count ?? 0
-      pendingUnconfigured.value = !!p.未配置
-      pendingMessage.value = p.配置说明 || ''
-      pendingLatest.value = p.最新日期 || ''
-      pendingSample.value = p.待导入样例 || []
-      pendingUnavailable.value = p.不可用目录 || []
-      pendingImported.value = st.data.freshness?.imported_files || 0
-      pendingCheckedAt.value = p.检查时间 || ''
-    }
-  } catch {
-    /* 新鲜度读不到就留空 */
-  }
+const upcomingSuppliers = computed<ExpiryItem[]>(() => {
+  const items = expiryData.value?.items || []
+  return items
+    .filter((it) => {
+      if (!it.到期日) return false
+      const bucket = it.档位 || bucketOf(daysLeft(it.到期日)) || 'unknown'
+      return ['expired', 'd3', 'd7', 'd30'].includes(bucket)
+    })
+    .sort((a, b) => (daysLeft(a.到期日) ?? 99999) - (daysLeft(b.到期日) ?? 99999))
+    .slice(0, 5)
+})
+
+function bucketColor(it: ExpiryItem): string {
+  const bucket = it.档位 || bucketOf(daysLeft(it.到期日)) || 'unknown'
+  return (BUCKET_META[bucket] || BUCKET_META.unknown).color
+}
+
+function goExpiry(q?: string) {
+  router.push(q ? { path: '/expiry', query: { q } } : { path: '/expiry' })
+}
+
+function scrollToSummary() {
+  const el = document.getElementById('orderSummaryCard')
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 const partyGroups = computed(() => supplier.value?.parties || [])
@@ -533,48 +505,6 @@ function autoPickPartyA() {
   partyAAuto.value = target.name
   localStorage.setItem(ORDER_PARTY_KEY, target.name)
   partyAInfo.value = partyAInfoOf(target.name)
-}
-
-function onVisible() {
-  if (!document.hidden) loadExpiry()
-}
-
-async function startSync() {
-  if (syncing.value) return
-  syncing.value = true
-  syncMessage.value = '正在启动…'
-  try {
-    const r = await postJson<{ ok: boolean; error?: string; total?: number }>('/api/sync_contracts', {})
-    if (!r.ok) {
-      syncing.value = false
-      syncMessage.value = ''
-      ElMessage.warning(r.error || '没有检测到需要导入的新合同')
-      return
-    }
-    syncMessage.value = `正在解析 ${r.total || 0} 份合同…`
-    const timer = window.setInterval(async () => {
-      try {
-        const st = await fetchSyncStatus()
-        const d = st.data || { state: '', message: '' }
-        if (d.message) syncMessage.value = d.message
-        if (d.state === 'done') {
-          clearInterval(timer)
-          syncing.value = false
-          ElMessage.success(d.message || '更新完成')
-          setTimeout(() => location.reload(), 700)
-        } else if (d.state === 'error') {
-          clearInterval(timer)
-          syncing.value = false
-          ElMessage.error(d.message || '更新失败')
-        }
-      } catch {
-        /* 网络抖动下一轮再试 */
-      }
-    }, 1500)
-  } catch (e) {
-    syncing.value = false
-    ElMessage.error((e as Error).message)
-  }
 }
 
 function loadThreshold(): number {
@@ -827,8 +757,6 @@ function applyInfo(name: string) {
 }
 
 onMounted(async () => {
-  loadExpiry()
-  document.addEventListener('visibilitychange', onVisible)
   try {
     const res = await fetchSuppliers(200)
     suppliers.value = res.items || []
@@ -862,7 +790,7 @@ onMounted(async () => {
     const qs = new URLSearchParams(location.search)
     const hashQ = location.hash.includes('?') ? new URLSearchParams(location.hash.split('?')[1]) : null
     if (qs.get('expiry') === '1' || hashQ?.get('expiry') === '1') {
-      expiryOpen.value = true
+      router.replace('/expiry')
     }
   } catch (e) {
     ElMessage.error((e as Error).message)
@@ -872,10 +800,6 @@ onMounted(async () => {
     partyAInfo.value = partyAInfoOf(PARTY_A_DEFAULT)
   }
 })
-
-onUnmounted(() => {
-  document.removeEventListener('visibilitychange', onVisible)
-})
 </script>
 
 <style scoped>
@@ -883,8 +807,10 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 1180px;
-  margin: 0 auto;
+}
+
+.order-page .block {
+  scroll-margin-top: calc(var(--context-bar-h) + 12px);
 }
 
 .step {
@@ -1034,41 +960,77 @@ onUnmounted(() => {
   margin-top: 16px;
 }
 
-/* 按钮本体 teleport 到顶栏（见 App.vue 的 #expiry-slot），深底上要用浅色 */
-.expiry-btn {
-  height: 32px;
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.35);
-  color: #fff;
+/* 合同到期提醒卡片（替代原来顶部的单行红色横幅） */
+.expiry-card {
+  border-left: 4px solid var(--warning);
 }
 
-.expiry-btn:hover,
-.expiry-btn:focus {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: #fff;
-  color: #fff;
+.expiry-card-urgent {
+  border-left-color: var(--danger);
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  margin-left: 6px;
-  border-radius: 9px;
-  background: var(--danger);
-  color: #fff;
-  font-size: 11px;
-}
-
-.banner-row {
+.expiry-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.expiry-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.expiry-card-urgent .expiry-title {
+  color: var(--danger);
+}
+
+.expiry-summary {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.expiry-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 4px 24px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.expiry-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.8;
+  min-width: 0;
+}
+
+.expiry-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.expiry-date {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.expiry-days {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .contract-card.tone-red {

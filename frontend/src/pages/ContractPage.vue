@@ -1,5 +1,16 @@
 <template>
   <div class="contract-page">
+    <div class="context-bar contract-context">
+      <div class="ctx-main">
+        <span class="ctx-label">当前</span>
+        <b :class="{ 'ctx-placeholder': !modeLabel }">{{ modeLabel || '未选情况' }}</b>
+        <span class="ctx-sep">·</span>
+        <span :class="{ 'ctx-placeholder': !supplierLabel }">{{ supplierLabel || '未选供应商' }}</span>
+        <span class="ctx-sep">·</span>
+        <span :class="{ 'ctx-placeholder': !typeLabel }">{{ typeLabel || '未选合同类型' }}</span>
+      </div>
+    </div>
+
     <el-card class="block">
       <template #header><span class="step">{{ 1 }}</span>这次是哪种情况</template>
       <div class="mode-row">
@@ -315,6 +326,19 @@ const stepType = computed(() => (mode.value === 'renew' ? 3 : 2))
 const stepB = computed(() => (mode.value === 'renew' ? 4 : 3))
 const stepA = computed(() => stepB.value + 1)
 const stepTerms = computed(() => stepB.value + 2)
+
+const TYPE_LABEL: Record<Type, string> = {
+  batch: '一次性发货（批采）',
+  dropship: '一件代发',
+  simple: '单次简易版',
+}
+const modeLabel = computed(() => (mode.value === 'renew' ? '续签 / 到期重签' : mode.value === 'new' ? '首次签约' : ''))
+const supplierLabel = computed(() => {
+  if (mode.value === 'renew') return picked.value?.name || ''
+  if (mode.value === 'new') return b.name.trim()
+  return ''
+})
+const typeLabel = computed(() => TYPE_LABEL[type.value] || '')
 
 const payThreshold = computed(() => {
   const n = parseFloat(String(form.t_pay_threshold || ''))
@@ -640,8 +664,10 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  max-width: 1180px;
-  margin: 0 auto;
+}
+
+.contract-page .block {
+  scroll-margin-top: calc(var(--context-bar-h) + 12px);
 }
 
 .step {

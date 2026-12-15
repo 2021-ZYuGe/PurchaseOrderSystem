@@ -1,111 +1,110 @@
 <template>
-  <el-dialog
-    v-model="visible"
-    title="合同到期预警"
-    width="min(1120px, 94vw)"
-    class="exp-dialog"
-    destroy-on-close
-  >
-    <div class="exp-sub">
-      按合同正文「本合同期限…自…起至…止」里的到期日计算，剩余天数每天自动更新。早期合同没写期限的会归到「未登记」，可手工补录。
-    </div>
-    <div class="exp-tools">
-      <el-input v-model="search" placeholder="搜索供应商名称…" clearable class="search" />
-      <span class="hint">早期合同没写期限的，点「登记」手工补上；登记后续签会自动顶掉旧日期。</span>
-    </div>
-    <div class="exp-tabs">
-      <button
-        v-for="t in tabs"
-        :key="t.key"
-        type="button"
-        class="exp-tab"
-        :class="{ active: filter === t.key }"
-        @click="filter = t.key"
-      >
-        {{ t.label }}<span class="n">{{ t.count }}</span>
-      </button>
-    </div>
-    <el-table v-if="rows.length" :data="rows" size="small" max-height="430" class="exp-table">
-      <el-table-column label="供应商" min-width="240">
-        <template #default="{ row }">
-          <div class="sup">
-            {{ row.供应商 }}
-            <span v-if="row.待确认" class="tag pending" title="最近一份合同的正文没有写明期限，系统无法判断是否已续签">需核对</span>
-            <div v-if="row.最近签约" class="hint">最近签约 {{ row.最近签约 }}</div>
-          </div>
-        </template>
-      </el-table-column>
-      <el-table-column label="到期日" width="130">
-        <template #default="{ row }">
-          <span v-if="row.到期日">{{ cnDate(row.到期日) }}</span>
-          <span v-else class="hint">未登记</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="剩余" width="120">
-        <template #default="{ row }">
-          <span :style="{ color: (BUCKET_META[row.档位 || bucketOf(daysLeft(row.到期日))] || BUCKET_META.unknown).color }">
-            {{ dayText(row) }}
-          </span>
-        </template>
-      </el-table-column>
-      <el-table-column label="预警" width="110">
-        <template #default="{ row }">
-          <span
-            v-if="(row.档位 || bucketOf(daysLeft(row.到期日))) !== 'unknown'"
-            class="tag"
-            :style="tagStyle(row.档位 || bucketOf(daysLeft(row.到期日)))"
-          >{{ (BUCKET_META[row.档位 || bucketOf(daysLeft(row.到期日))] || BUCKET_META.unknown).label }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="合同号 / 来源" width="150">
-        <template #default="{ row }">
-          <div>{{ row.合同号 || sourceText(row) }}</div>
-          <div v-if="row.合同号" class="hint">{{ sourceText(row) }}</div>
-        </template>
-      </el-table-column>
-      <el-table-column label="" width="130">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="openTerm(row)">{{ row.到期日 ? '修改' : '登记' }}</el-button>
-          <a class="renew" href="#/contract" target="_blank" rel="noopener">续签</a>
-        </template>
-      </el-table-column>
-    </el-table>
-    <el-empty v-else description="这个分类下没有供应商" :image-size="70" />
-  </el-dialog>
+  <div class="expiry-page">
+    <el-card class="block">
+      <template #header>
+        <div class="exp-head">
+          <span>合同到期预警</span>
+          <span class="exp-head-sub">数据截至 {{ data?.today || '—' }}</span>
+        </div>
+      </template>
 
-  <el-dialog v-model="termVisible" title="登记合同期限" width="440px" append-to-body>
-    <div class="term-sub">{{ editing?.供应商 || '' }}</div>
-    <div class="term-row"><label>起始日期（可不填）</label><input v-model="termStart" type="date" class="native-date" /></div>
-    <div class="term-row"><label>到期日期</label><input v-model="termEnd" type="date" class="native-date" /></div>
-    <div class="term-row"><label>备注（可不填）</label><el-input v-model="termNote" placeholder="如：续签待用印 / 按 1 年推算" /></div>
-    <div v-if="termMsg" class="term-msg">{{ termMsg }}</div>
-    <template #footer>
-      <div class="term-actions">
-        <el-button v-if="deleteVisible" link type="danger" @click="removeTerm">撤销登记</el-button>
-        <el-button @click="termVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="submitTerm">保存</el-button>
+      <div class="exp-sub">
+        按合同正文「本合同期限…自…起至…止」里的到期日计算，剩余天数每天自动更新。早期合同没写期限的会归到「未登记」，可手工补录。
       </div>
-    </template>
-  </el-dialog>
+      <div class="exp-tools">
+        <el-input v-model="search" placeholder="搜索供应商名称…" clearable class="search" />
+        <span class="hint">早期合同没写期限的，点「登记」手工补上；登记后续签会自动顶掉旧日期。</span>
+      </div>
+      <div class="exp-tabs">
+        <button
+          v-for="t in tabs"
+          :key="t.key"
+          type="button"
+          class="exp-tab"
+          :class="{ active: filter === t.key }"
+          @click="filter = t.key"
+        >
+          {{ t.label }}<span class="n">{{ t.count }}</span>
+        </button>
+      </div>
+      <el-table v-if="rows.length" :data="rows" size="small" max-height="620" class="exp-table">
+        <el-table-column label="供应商" min-width="240">
+          <template #default="{ row }">
+            <div class="sup">
+              {{ row.供应商 }}
+              <span v-if="row.待确认" class="tag pending" title="最近一份合同的正文没有写明期限，系统无法判断是否已续签">需核对</span>
+              <div v-if="row.最近签约" class="hint">最近签约 {{ row.最近签约 }}</div>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="到期日" width="130">
+          <template #default="{ row }">
+            <span v-if="row.到期日">{{ cnDate(row.到期日) }}</span>
+            <span v-else class="hint">未登记</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="剩余" width="120">
+          <template #default="{ row }">
+            <span :style="{ color: (BUCKET_META[row.档位 || bucketOf(daysLeft(row.到期日))] || BUCKET_META.unknown).color }">
+              {{ dayText(row) }}
+            </span>
+          </template>
+        </el-table-column>
+        <el-table-column label="预警" width="110">
+          <template #default="{ row }">
+            <span
+              v-if="(row.档位 || bucketOf(daysLeft(row.到期日))) !== 'unknown'"
+              class="tag"
+              :style="tagStyle(row.档位 || bucketOf(daysLeft(row.到期日)))"
+            >{{ (BUCKET_META[row.档位 || bucketOf(daysLeft(row.到期日))] || BUCKET_META.unknown).label }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="合同号 / 来源" width="150">
+          <template #default="{ row }">
+            <div>{{ row.合同号 || sourceText(row) }}</div>
+            <div v-if="row.合同号" class="hint">{{ sourceText(row) }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="" width="130">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="openTerm(row)">{{ row.到期日 ? '修改' : '登记' }}</el-button>
+            <a class="renew" href="#/contract" target="_blank" rel="noopener">续签</a>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-empty v-else description="这个分类下没有供应商" :image-size="70" />
+    </el-card>
+
+    <el-dialog v-model="termVisible" title="登记合同期限" width="440px" append-to-body>
+      <div class="term-sub">{{ editing?.供应商 || '' }}</div>
+      <div class="term-row"><label>起始日期（可不填）</label><input v-model="termStart" type="date" class="native-date" /></div>
+      <div class="term-row"><label>到期日期</label><input v-model="termEnd" type="date" class="native-date" /></div>
+      <div class="term-row"><label>备注（可不填）</label><el-input v-model="termNote" placeholder="如：续签待用印 / 按 1 年推算" /></div>
+      <div v-if="termMsg" class="term-msg">{{ termMsg }}</div>
+      <template #footer>
+        <div class="term-actions">
+          <el-button v-if="deleteVisible" link type="danger" @click="removeTerm">撤销登记</el-button>
+          <el-button @click="termVisible = false">取消</el-button>
+          <el-button type="primary" :loading="saving" @click="submitTerm">保存</el-button>
+        </div>
+      </template>
+    </el-dialog>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
-import { deleteTerm, fetchExpiry, saveTerm, type ExpiryData, type ExpiryItem } from '../api/client'
+import { deleteTerm, saveTerm, type ExpiryItem } from '../api/client'
+import { useSystem } from '../composables/useSystem'
 import { BUCKET_META, bucketOf, cnDate, daysLeft } from '../order/date'
 
-const props = defineProps<{ modelValue: boolean }>()
-const emit = defineEmits<{ 'update:modelValue': [boolean]; changed: [] }>()
+const route = useRoute()
+const { expiryData: data, loadExpiry } = useSystem()
 
-const visible = computed({
-  get: () => props.modelValue,
-  set: (v: boolean) => emit('update:modelValue', v),
-})
-
-const data = ref<ExpiryData | null>(null)
 const filter = ref('all')
-const search = ref('')
+const search = ref(String(route.query.q || ''))
 const termVisible = ref(false)
 const editing = ref<ExpiryItem | null>(null)
 const termStart = ref('')
@@ -113,6 +112,13 @@ const termEnd = ref('')
 const termNote = ref('')
 const termMsg = ref('')
 const saving = ref(false)
+
+watch(
+  () => route.query.q,
+  (q) => {
+    search.value = String(q || '')
+  },
+)
 
 const ORDER = ['all', 'expired', 'd3', 'd7', 'd30', 'd90', 'd180', 'ok', 'pending', 'unknown']
 const tabs = computed(() => {
@@ -183,9 +189,8 @@ async function submitTerm() {
       return
     }
     if (j.overview) data.value = j.overview
-    else await load()
+    else await loadExpiry()
     termVisible.value = false
-    emit('changed')
   } catch (e) {
     termMsg.value = (e as Error).message
   } finally {
@@ -204,32 +209,38 @@ async function removeTerm() {
       return
     }
     if (j.overview) data.value = j.overview
-    else await load()
+    else await loadExpiry()
     termVisible.value = false
-    emit('changed')
   } catch (e) {
     termMsg.value = (e as Error).message
   }
 }
 
-async function load() {
-  try {
-    const j = await fetchExpiry()
-    if (j.ok) data.value = j.data
-  } catch {
-    /* 读不到就保持原样 */
-  }
-}
-
-watch(
-  () => props.modelValue,
-  (open) => {
-    if (open) load()
-  },
-)
+onMounted(() => {
+  loadExpiry()
+})
 </script>
 
 <style scoped>
+.expiry-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.exp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.exp-head-sub {
+  font-size: 12px;
+  color: var(--text-subtle);
+  font-weight: 400;
+}
+
 .exp-sub {
   font-size: 12px;
   color: var(--text-subtle);
