@@ -37,6 +37,13 @@ class RuntimeAndStatic(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn('text/html', hdrs.get('content-type', ''))
         self.assertIn('采购下单系统', body.decode('utf-8', 'replace'))
+        self.assertIn('no-store', hdrs.get('cache-control', ''), '入口页不得被浏览器缓存')
+
+    def test_root_serves_index_without_cache(self):
+        status, hdrs, body, error = call_app(self.app, '/')
+        self.assertEqual(status, 200)
+        self.assertIn('no-store', hdrs.get('cache-control', ''))
+        self.assertIn('采购下单系统', body.decode('utf-8', 'replace'))
 
     def test_data_js_is_served(self):
         status, hdrs, body, error = call_app(self.app, '/data.js')

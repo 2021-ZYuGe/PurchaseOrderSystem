@@ -65,6 +65,14 @@ def create_app(config, mount_static=True) -> FastAPI:
             app.add_api_route('/' + _name, _serve, methods=['GET'], include_in_schema=False)
 
     if mount_static and Path(WEB_DIR).is_dir():
+        _index = Path(WEB_DIR) / 'index.html'
+        if _index.is_file():
+            def _serve_index():
+                # 入口页绝不能被浏览器缓存：否则重新构建 dist 后仍会命中旧 index.html 与旧资源哈希
+                return FileResponse(_index, headers={'Cache-Control': 'no-cache, no-store, must-revalidate'})
+
+            app.add_api_route('/', _serve_index, methods=['GET', 'HEAD'], include_in_schema=False)
+            app.add_api_route('/index.html', _serve_index, methods=['GET', 'HEAD'], include_in_schema=False)
         app.mount('/', StaticFiles(directory=WEB_DIR, html=True), name='web')
     return app
 

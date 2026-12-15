@@ -64,7 +64,8 @@ def _open_when_ready(port):
     for _ in range(120):
         time.sleep(0.5)
         if runtime.port_in_use(port):
-            _open_app_window('http://127.0.0.1:%d/index.html' % port)
+            # 带时间戳参数：绕开 Chrome 里上次缓存的旧 index.html（即使旧响应没有 Cache-Control）
+            _open_app_window('http://127.0.0.1:%d/index.html?v=%d' % (port, int(time.time() * 1000)))
             return
 
 
