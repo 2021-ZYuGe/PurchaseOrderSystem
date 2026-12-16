@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """服务：产品与供应商的搜索、筛选、字段映射。业务判断只写在这里。"""
+import re
+
 from backend import schemas
 from backend.errors import ApiError
 from backend.repositories import catalog as repo
@@ -82,7 +84,32 @@ def _expiry_item(it):
     )
 
 
-def search_products(q=None, supplier=None, limit=DEFAULT_LIMIT, offset=0):
+def _attach_prices(products, supplier):
+    by_key = {(p.name, p.spec): p for p in products}
+    for row in repo.price_sources():
+        product = by_key.get((row['product_name'], row['spec']))
+        if not product or row['supplier_name'] not in product.suppliers:
+            continue
+        # 只认可原文中的单一金额，不猜测区间价和多种报价。
+        match = re.fullmatch(r'[¥￥]?\s*((?:\d{1,3}(?:[,，]\d{3})+|\d+)(?:\.\d{1,2})?)\s*元?',
+                             row['unit_price_text'].strip())
+        if not match:
+            continue
+        price = float(re.sub('[,，]', '', match[1]))
+        if 0 < price < 10**13:
+            product.price_sources.append(schemas.PriceSource(
+                supplier=row['supplier_name'], contract=row['contract_no'] or row['filename'],
+                signed=row['signed'], price=price))
+    for product in products:
+        mine = [s for s in product.price_sources if s.supplier == supplier]
+        # 价格按该单落款排序，不把框架协议正文日期当成采购日期。
+        if mine and mine[0].signed:
+            prices = {s.price for s in mine if s.signed == mine[0].signed or not s.signed}
+            if len(prices) == 1:
+                product.suggested_price = mine[0].price
+
+
+def search_products(q=None, supplier=None, limit=DEFAULT_LIMIT, offset=0, preferred_supplier=None):
     limit, offset = _clamp(limit, offset)
     products, _ = repo.products_and_suppliers()
     items = products
@@ -92,9 +119,14 @@ def search_products(q=None, supplier=None, limit=DEFAULT_LIMIT, offset=0):
         ql = q.strip().lower()
         items = [p for p in items if ql in (('%s|%s|%s' % (
             p.get('产品名称') or '', p.get('规格') or '', '|'.join(p.get('别名') or []))).lower())]
-    items = sorted(items, key=lambda p: (-int(p.get('下单次数') or 0), p.get('产品名称') or ''))
-    return schemas.ProductList(total=len(items),
-                               items=[_product(p) for p in items[offset:offset + limit]])
+    preferred = supplier or preferred_supplier
+    items = sorted(items, key=lambda p: (
+        bool(preferred and preferred not in (p.get('供应商') or [])),
+        -int(p.get('下单次数') or 0), p.get('产品名称') or ''))
+    page = [_product(p) for p in items[offset:offset + limit]]
+    if preferred and page:
+        _attach_prices(page, preferred)
+    return schemas.ProductList(total=len(items), items=page)
 
 
 def search_suppliers(q=None, limit=DEFAULT_LIMIT, offset=0):

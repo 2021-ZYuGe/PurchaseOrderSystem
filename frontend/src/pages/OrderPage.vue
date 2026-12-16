@@ -65,7 +65,7 @@
       </div>
     </el-card>
 
-    <el-card v-if="supplier" class="block contract-card" :class="contractTone">
+    <el-card v-if="supplier" id="orderContract" tabindex="-1" class="block contract-card" :class="contractTone">
       <template #header>主合同状态</template>
       <div class="cb-title">{{ contractTitle }}</div>
       <div v-if="supplier.latest_sign_date" class="cb-line">
@@ -82,7 +82,7 @@
         <div v-else class="cb-sub">期限：未登记到期日</div>
       </div>
       <div v-if="currentExpiry && currentExpiry.到期日" class="cb-line">
-        合同有效期：{{ currentExpiry.起始日 ? cnDate(currentExpiry.起始日) + ' 至 ' : '至 ' }}
+        供应商整体合同有效期：{{ currentExpiry.起始日 ? cnDate(currentExpiry.起始日) + ' 至 ' : '至 ' }}
         <b>{{ cnDate(currentExpiry.到期日) }}</b>
         <span class="cb-tag">{{ dayText(currentExpiry) }}</span>
         <span v-if="currentExpiry.待确认" class="cb-tag warn">需核对</span>
@@ -92,7 +92,11 @@
         <el-button link type="primary" @click="goExpiry(supplier.name)">去登记</el-button>
       </div>
       <div class="hint">{{ partyHint }}</div>
-      <div class="hint">日期取自合同正文“已于…签订《购销框架合同》”一句。本次下单只需出《产品订购清单》，清单内自动引用该日期，无需重复签约主体合同。</div>
+      <div class="hint">
+        日期取自合同正文“已于…签订《购销框架合同》”一句。
+        <template v-if="mainDate">本单引用 {{ mainDate }}，请核对当前甲方与合同有效期。</template>
+        <template v-else>本单主合同日期将留空。</template>
+      </div>
     </el-card>
 
     <el-card v-if="supplier" class="block">
@@ -107,14 +111,17 @@
           placeholder="输入产品名称搜索，可添加多个产品"
           no-data-text="输入关键词搜索产品"
           class="grow"
+          popper-class="order-products"
           @change="onProductPick"
         >
-          <el-option v-for="p in productOptions" :key="p.id" :label="p.name" :value="p.id">
-            <div class="opt">
-              <b v-html="hl(p.name)"></b>
-              <span class="hint">{{ p.spec || '—' }}<template v-if="p.price_history?.length"> · 历史价 ¥{{ p.price_history.join('/¥') }}</template> · 下单 {{ p.order_count }} 次</span>
-            </div>
-          </el-option>
+          <el-option-group v-for="group in productGroups" :key="group.label" :label="group.label">
+            <el-option v-for="p in group.products" :key="p.id" :label="p.name" :value="p.id">
+              <div class="opt">
+                <b v-html="hl(p.name)"></b>
+                <span class="hint">{{ p.spec || '—' }} · {{ priceHint(p) }}</span>
+              </div>
+            </el-option>
+          </el-option-group>
         </el-select>
         <span class="hint">已选 {{ items.length }} 个产品</span>
       </div>
@@ -126,7 +133,14 @@
         <el-table-column label="商品名称" min-width="220">
           <template #default="{ row }">
             <b>{{ row.name }}</b>
-            <div v-if="row.history.length" class="hint">历史价: {{ row.history.slice(0, 3).map((v: number) => '¥' + v).join(' / ') }}</div>
+            <div class="hint">{{ row.priceHint || '请核对草稿单价' }}</div>
+            <details v-if="row.sources?.length || row.history.length" class="hint">
+              <summary>查看价格来源与参考价</summary>
+              <div v-for="(source, i) in row.sources" :key="i">
+                {{ source.supplier }} · ¥{{ source.price }} · {{ source.signed || '无落款日期' }} · {{ source.contract }}
+              </div>
+              <div v-if="row.history.length">产品库参考价（归属待确认） ¥{{ row.history.join(' / ¥') }}</div>
+            </details>
             <div v-if="row.images.length > 1" class="hint">共 {{ row.images.length }} 张图，点右上角按钮切换</div>
           </template>
         </el-table-column>
@@ -143,16 +157,16 @@
           <template #default="{ row }"><span class="hint spec" :title="row.spec || ''">{{ row.spec || '—' }}</span></template>
         </el-table-column>
         <el-table-column label="单价（元）" width="120">
-          <template #default="{ row }"><el-input v-model="row.price" type="number" step="0.01" min="0" placeholder="0.00" /></template>
+          <template #default="{ row, $index }"><el-input :id="'price-' + $index" v-model="row.price" type="number" step="0.01" min="0" placeholder="0.00" /></template>
         </el-table-column>
         <el-table-column label="数量" width="100">
-          <template #default="{ row }"><el-input v-model="row.qty" type="number" step="1" min="0" placeholder="0" /></template>
+          <template #default="{ row, $index }"><el-input :id="'qty-' + $index" v-model="row.qty" type="number" step="any" min="0" placeholder="0" /></template>
         </el-table-column>
         <el-table-column label="总金额" width="120" align="right">
-          <template #default="{ row }"><span class="amt">{{ amount(row) ? fmt(amount(row)) : '—' }}</span></template>
+          <template #default="{ row }"><span class="amt">{{ lineCents(row.price, row.qty) != null ? fmt(amount(row)) : '—' }}</span></template>
         </el-table-column>
         <el-table-column label="备注" min-width="200">
-          <template #default="{ row }"><el-input v-model="row.remark" :placeholder="DEFAULT_REMARK" /></template>
+          <template #default="{ row, $index }"><el-input :id="'remark-' + $index" v-model="row.remark" :placeholder="DEFAULT_REMARK" /></template>
         </el-table-column>
         <el-table-column width="56">
           <template #default="{ $index }"><el-button link type="danger" title="删除这一行" @click="removeItem($index)"><el-icon><Close /></el-icon></el-button></template>
@@ -167,7 +181,7 @@
         <el-input-number v-model="threshold" :min="0" :step="1000" controls-position="right" @change="onThreshold" />
         <span class="hint">存本机浏览器，不跟数据走</span>
       </div>
-      <el-radio-group v-model="pay" class="pay-modes">
+      <el-radio-group id="orderPayment" tabindex="-1" v-model="pay" class="pay-modes">
         <el-radio-button value="full">全额付款</el-radio-button>
         <el-radio-button value="p30" :disabled="belowThreshold">30% 预付 + 70% 尾款</el-radio-button>
         <el-radio-button value="p50" :disabled="belowThreshold">50% 预付 + 50% 尾款</el-radio-button>
@@ -203,6 +217,16 @@
         <el-input v-model="deliveryAddr" :placeholder="'留空则用默认：' + DELIVERY_ADDR_DEFAULT" class="grow" />
       </div>
       <div class="hint">地址只在这一单临时改，留空用默认地址；交货时间固定印 {{ ORDER_DELIVERY_YEAR }} 年，月/日导出后手填</div>
+      <details class="checks" :key="firstError?.text" :open="checks.length > 0" :class="{ invalid: firstError }">
+        <summary aria-live="polite">{{ checkSummary }}</summary>
+        <div v-if="!checks.length">供应商、产品明细、付款金额与主合同日期已检查。</div>
+        <div v-for="item in checks" :key="item.text" :class="{ 'warn-text': item.level !== '信息' }">
+          {{ item.level }} · {{ item.text }}
+          <el-button v-if="item.target" link type="primary" @click="focusCheck(item.target)">
+            {{ item.target === 'orderContract' ? '查看合同' : '去核对' }}
+          </el-button>
+        </div>
+      </details>
       <div class="row actions">
         <el-button type="primary" :loading="exporting" @click="exportDoc">导出订购清单（日常下单）</el-button>
         <el-button :loading="exportingMain" @click="exportMain">导出主体合同（需签时用）</el-button>
@@ -233,6 +257,7 @@ import {
 } from '../api/client'
 import { useSystem } from '../composables/useSystem'
 import { buildMainContractDoc, buildOrderDoc, DEFAULT_REMARK, DELIVERY_ADDR_DEFAULT, ORDER_DELIVERY_YEAR } from '../order/docx'
+import { lineCents, payment, validPrice, validQuantity } from '../order/money'
 import { BUCKET_META, bucketOf, cnDate, daysLeft } from '../order/date'
 import { companySuppliers } from '../order/suppliers'
 import { saveBlob, saveText } from '../saveFile'
@@ -256,6 +281,9 @@ type OrderItem = {
   qty: string
   remark: string
   history: number[]
+  sources: Product['price_sources']
+  suggested?: number | null
+  priceHint: string
 }
 
 const THRESHOLD_KEY = 'payThreshold'
@@ -335,7 +363,7 @@ function restoreDraft(list: Supplier[]): boolean {
     activeSupplierName.value = d.supplierName
     restored = true
   }
-  if (Array.isArray(d.items)) {
+  if (restored && Array.isArray(d.items)) {
     items.value = d.items
       .filter((it: any) => it && typeof it.key === 'string' && typeof it.name === 'string')
       .map((it: any) => ({
@@ -347,6 +375,9 @@ function restoreDraft(list: Supplier[]): boolean {
         price: String(it.price ?? ''),
         qty: String(it.qty ?? ''),
         remark: String(it.remark ?? ''),
+        sources: Array.isArray(it.sources) ? it.sources : [],
+        suggested: it.suggested,
+        priceHint: String(it.priceHint || ''),
         history: Array.isArray(it.history) ? it.history.map(Number).filter((n: number) => Number.isFinite(n)) : [],
       }))
     restored = restored || items.value.length > 0
@@ -388,6 +419,13 @@ watch(
   saveDraft,
   { deep: true },
 )
+
+let revision = 0
+watch([items, pay, partyAName, partyAInfo, deliveryAddr, threshold], () => {
+  if (!draftReady.value) return
+  revision++
+  exported.value = false
+}, { deep: true, flush: 'sync' })
 
 // 合同到期：数据来自全局状态（侧栏徽标、提醒卡片、到期页共用）
 const router = useRouter()
@@ -448,26 +486,28 @@ const currentExpiry = computed<ExpiryItem | null>(() => {
 const contractTitle = computed(() => {
   if (!supplier.value) return ''
   const count = supplier.value.contract_count || supplier.value.history_count || 0
-  const main = supplier.value.main_contract_date
-  if (main) return `已有主合同 · 共 ${count} 份历史合同`
-  if (count) return `有 ${count} 份历史合同，但未识别到主合同日期`
-  return '该供应商走月结模式（无框架合同）'
+  if (mainDate.value) return `已有主合同 · 共 ${count} 份历史合同`
+  if (count) return `当前甲方缺少主合同日期 · 共 ${count} 份历史合同`
+  return '未找到该供应商的主合同记录'
 })
 const contractTone = computed(() => {
   const count = supplier.value?.contract_count || supplier.value?.history_count || 0
-  const end = currentExpiry.value?.到期日
+  const end = currentParty.value?.end || currentExpiry.value?.到期日
   if (end) {
     const dl = daysLeft(end)
     if (dl !== null && dl <= 7) return 'tone-red'
   }
-  if (supplier.value?.main_contract_date) return 'tone-green'
+  if (mainDate.value) return 'tone-green'
   if (count) return 'tone-amber'
   return 'tone-blue'
 })
+const currentParty = computed(() => partyGroups.value.find(g => g.name === partyAName.value))
+const mainDate = computed(() => (partyGroups.value.length
+  ? currentParty.value?.main_date : supplier.value?.main_contract_date) || '')
 const partyHint = computed(() => {
   if (!supplier.value) return ''
   const groups = partyGroups.value
-  const g = groups.find((x) => x.name === partyAName.value)
+  const g = currentParty.value
   let text = ''
   if (groups.length && !g) {
     text = '该供应商没有这家甲方的合同，清单中的主合同日期将留空'
@@ -529,6 +569,8 @@ function onSupplierChange(name: string) {
     }
     resetOrder()
   }
+  searchId++
+  prodLoading.value = false
   activeSupplierName.value = name
   const s = suppliers.value.find((x) => x.name === name)
   if (s) {
@@ -543,26 +585,39 @@ function onSupplierChange(name: string) {
   autoPickPartyA()
 }
 
-async function searchProductsRemote(q: string) {
-  const ql = q.trim()
-  productQuery.value = ql
-  if (!ql) {
-    productOptions.value = []
-    return
+const productGroups = computed(() => {
+  const mine = (p: Product) => p.suppliers?.includes(supplierName.value)
+  return [
+    { label: '当前供应商采购过的产品', products: productOptions.value.filter(mine) },
+    { label: '其他产品（仅供参考）', products: productOptions.value.filter(p => !mine(p)) },
+  ].filter(g => g.products.length)
+})
+
+function priceHint(p: Product) {
+  const source = p.price_sources?.find(s => s.supplier === supplierName.value)
+  if (source && p.suggested_price != null) {
+    return `本供应商上次 ¥${p.suggested_price} · ${source.signed} · ${source.contract}`
   }
-  prodLoading.value = true
+  if (source) return '缺少日期或价格冲突，请手填'
+  if (p.price_sources?.length) return '暂无本供应商价格，其他供应商价格仅供参考'
+  return p.price_history?.length ? '价格来源待确认，请手填' : '暂无历史价格'
+}
+
+let searchId = 0
+async function searchProductsRemote(q: string) {
+  const id = ++searchId
+  const name = supplierName.value
+  productQuery.value = q.trim()
+  productOptions.value = []
+  prodLoading.value = !!productQuery.value
+  if (!prodLoading.value) return
   try {
-    const res = await searchProducts(ql, 20)
-    const mine = supplier.value?.name
-    productOptions.value = [...(res.items || [])].sort((a, b) => {
-      const sa = a.suppliers?.includes(mine || '') ? 1 : 0
-      const sb = b.suppliers?.includes(mine || '') ? 1 : 0
-      return sb - sa || (b.image ? 1 : 0) - (a.image ? 1 : 0) || (b.order_count || 0) - (a.order_count || 0)
-    })
+    const res = await searchProducts(productQuery.value, name)
+    if (id === searchId && name === supplierName.value) productOptions.value = res.items || []
   } catch (e) {
-    ElMessage.error((e as Error).message)
+    if (id === searchId) ElMessage.error((e as Error).message)
   } finally {
-    prodLoading.value = false
+    if (id === searchId) prodLoading.value = false
   }
 }
 
@@ -575,16 +630,20 @@ function onProductPick(id: string) {
 function addProduct(p: Product) {
   if (items.value.some((i) => i.key === p.id)) return
   const images = [p.image, ...(p.alt_images || [])].filter(Boolean) as string[]
+  if (!pay.value && belowThreshold.value) pay.value = 'full'
   items.value.push({
     key: p.id,
     name: p.name,
     spec: p.spec || '',
     image: images[0] || '',
     images,
-    price: p.price_history?.length ? String(p.price_history[0]) : '',
+    price: p.suggested_price == null ? '' : String(p.suggested_price),
+    suggested: p.suggested_price,
+    sources: p.price_sources,
+    priceHint: priceHint(p),
     qty: '',
     remark: DEFAULT_REMARK,
-    history: p.price_history || [],
+    history: (p.price_history || []).filter(price => !p.price_sources?.some(s => s.price === price)),
   })
 }
 
@@ -600,11 +659,19 @@ function removeItem(index: number) {
 }
 
 function amount(it: OrderItem): number {
-  return (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 0)
+  return (lineCents(it.price, it.qty) ?? 0) / 100
 }
 
-const total = computed(() => items.value.reduce((s, it) => s + amount(it), 0))
+const totalCents = computed(() => items.value.reduce((sum, it) => sum + (lineCents(it.price, it.qty) ?? 0), 0))
+const total = computed(() => totalCents.value / 100)
 const belowThreshold = computed(() => total.value < threshold.value)
+const settlement = computed(() => {
+  try {
+    return payment(totalCents.value, belowThreshold.value ? 'full' : pay.value || 'full')
+  } catch {
+    return null
+  }
+})
 const payNote = computed(() => {
   if (!total.value) return ''
   if (belowThreshold.value) {
@@ -613,13 +680,55 @@ const payNote = computed(() => {
   return `当前总金额 ${fmt(total.value)} 元 ≥ ${threshold.value.toLocaleString('zh-CN', { maximumFractionDigits: 0 })} 元，可选择 30% 或 50% 预付款方式。`
 })
 const payDetail = computed(() => {
-  const t = total.value
-  if (!t) return ''
-  if (belowThreshold.value) return `付款方案：全额付款 ¥${fmt(t)}`
-  if (pay.value === 'p30') return `付款方案：预付款 ¥${fmt(t * 0.3)}（30%），尾款 ¥${fmt(t * 0.7)}（70%）`
-  if (pay.value === 'p50') return `付款方案：预付款 ¥${fmt(t * 0.5)}（50%），尾款 ¥${fmt(t * 0.5)}（50%）`
-  return `付款方案：全额付款 ¥${fmt(t)}`
+  const split = settlement.value
+  if (!split || !pay.value) return ''
+  if (belowThreshold.value || pay.value === 'full') return `付款方案：全额付款 ¥${fmt(split.total)}`
+  const rate = pay.value === 'p30' ? 30 : 50
+  return `付款方案：预付款 ¥${fmt(split.advance)}（${rate}%），尾款 ¥${fmt(split.balance)}（${100 - rate}%）`
 })
+
+type Check = { level: '错误' | '提醒' | '信息'; text: string; target?: string }
+const checks = computed(() => {
+  const results: Check[] = []
+  items.value.forEach((it, i) => {
+    const row = `第 ${i + 1} 行 ${it.name}`
+    const price = Number(it.price)
+    if (!validPrice(it.price)) {
+      results.push({ level: '错误', text: row + ' 请填写非负单价，最多两位小数', target: 'price-' + i })
+    } else if (!price) {
+      const explained = it.remark.replace(DEFAULT_REMARK, '').trim()
+      results.push({ level: explained ? '提醒' : '错误', text: row + (explained ? ' 零元，请核实用途' : ' 零元，请在备注写明赠品等用途'), target: 'remark-' + i })
+    } else if (it.suggested != null && price !== it.suggested) {
+      const gap = price - it.suggested
+      results.push({ level: '提醒', text: row + ` 比上次 ¥${fmt(it.suggested)} ${gap > 0 ? '上涨' : '下降'} ¥${fmt(Math.abs(gap))}`, target: 'price-' + i })
+    }
+    if (!validQuantity(it.qty)) results.push({ level: '错误', text: row + ' 请填写大于零的数量', target: 'qty-' + i })
+    if (!it.image) results.push({ level: '信息', text: row + ' 无图片' })
+  })
+  if (!pay.value) results.push({ level: '错误', text: '请选择付款方式', target: 'orderPayment' })
+  const split = settlement.value
+  if (!split || Math.round(split.advance * 100) + Math.round(split.balance * 100) !== totalCents.value) {
+    results.push({ level: '错误', text: '金额超出范围或付款合计不符，请核对产品明细', target: 'price-0' })
+  }
+  if (!mainDate.value) results.push({ level: '提醒', text: '当前甲方缺少主合同日期，清单将留空', target: 'orderContract' })
+  const end = currentParty.value?.end || currentExpiry.value?.到期日
+  if ((daysLeft(end) ?? 0) < 0) results.push({ level: '提醒', text: '合同已过期，请核对期限', target: 'orderContract' })
+  return results
+})
+const firstError = computed(() => checks.value.find(c => c.level === '错误'))
+const checkSummary = computed(() => {
+  const counts = ['错误', '提醒', '信息'].map(level => {
+    const n = checks.value.filter(c => c.level === level).length
+    return n ? `${n} 项${level}` : ''
+  }).filter(Boolean)
+  return counts.length ? '订单检查 · ' + counts.join(' · ') : '订单检查通过'
+})
+
+function focusCheck(id: string) {
+  const el = document.getElementById(id)
+  el?.focus({ preventScroll: true })
+  el?.scrollIntoView({ block: 'center' })
+}
 
 // 低于门槛强制全款；空单就置全款（与旧页面一致）；跨过门槛后不自动改，由用户点 30%/50%
 watch(
@@ -710,21 +819,19 @@ async function exportDoc() {
     ElMessage.warning('请先添加产品')
     return
   }
-  if (!pay.value) {
-    ElMessage.warning('请选择付款方式')
+  const error = firstError.value
+  if (error || !pay.value) {
+    ElMessage.warning(error?.text || '请选择付款方式')
+    focusCheck(error?.target || 'orderPayment')
     return
   }
   exporting.value = true
+  const version = revision
   try {
-    const group = supplier.value.parties?.find((g) => g.name === partyAName.value)
-    const groups = supplier.value.parties || []
-    const mainDate = (groups.length
-      ? (group?.main_date || '')
-      : (supplier.value.main_contract_date || '')) as string
     const { blob, filename } = await buildOrderDoc({
       supplierName: supplier.value.name,
       partyAName: partyAName.value,
-      mainDate,
+      mainDate: mainDate.value,
       items: items.value.map((it) => ({
         name: it.name,
         spec: it.spec,
@@ -736,14 +843,14 @@ async function exportDoc() {
       })),
       deliveryAddr: (deliveryAddr.value || '').trim() || DELIVERY_ADDR_DEFAULT,
       payMode: belowThreshold.value ? 'full' : pay.value,
-      total: total.value,
+      totalCents: totalCents.value,
     })
     const saved = await saveBlob(blob, filename)
     if (saved === 'cancelled') {
       ElMessage.info('已取消保存，订购清单没有导出')
       return
     }
-    exported.value = true
+    exported.value = version === revision
     ElMessage.success(saveText('订购清单', saved))
   } catch (e) {
     ElMessage.error((e as Error).message)
@@ -871,6 +978,23 @@ onMounted(async () => {
   font-size: 12px;
 }
 
+.checks {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-sm);
+  line-height: 1.8;
+}
+.checks.invalid {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+summary { cursor: pointer; }
+:global(.order-products .el-select-dropdown__item) {
+  height: auto;
+  padding-block: 6px;
+}
+
 .items {
   margin-top: 6px;
 }
@@ -939,7 +1063,7 @@ onMounted(async () => {
 
 .total {
   font-size: 20px;
-  color: var(--danger);
+  color: var(--brand);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1034,15 +1158,15 @@ onMounted(async () => {
 }
 
 .contract-card.tone-red {
-  background: #fdecea;
+  background: var(--danger-tint);
 }
 
 .contract-card.tone-green {
-  background: #e8f5e9;
+  background: var(--success-tint);
 }
 
 .contract-card.tone-amber {
-  background: #fff8e1;
+  background: var(--warning-tint);
 }
 
 .contract-card.tone-blue {
@@ -1050,7 +1174,7 @@ onMounted(async () => {
 }
 
 mark {
-  background: #fff3a3;
+  background: var(--mark-tint);
   padding: 0 1px;
 }
 
@@ -1078,8 +1202,8 @@ mark {
 }
 
 .cb-tag.warn {
-  background: #f3e5f5;
-  color: #6a1b9a;
+  background: var(--warning-tint);
+  color: var(--warning-strong);
 }
 
 .warn-text {

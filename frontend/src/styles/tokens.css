@@ -2,17 +2,17 @@
    色板层（brand-* / ink-*）只描述颜色本身；语义层（surface / text / brand …）是组件唯一允许引用的。
    将来加深色模式只改语义层，四个页面的样式块不用动。 */
 :root {
-  /* 色板：同一色相 212°，五个明度 */
-  --brand-900: #102a43;
-  --brand-700: #1f3a5f;
-  --brand-500: #2a6fb8;
-  --brand-100: #e3edf8;
-  --brand-50: #f4f8fc;
+  /* 色板：方案配色（侧栏深藏蓝 / 主色商务蓝 / 中性灰） */
+  --brand-900: #122b43;
+  --brand-700: #1e40af;
+  --brand-500: #2563eb;
+  --brand-100: #dbeafe;
+  --brand-50: #f5f7fa;
 
-  --ink-900: #1c2733;
-  --ink-600: #5b6775;
-  --ink-400: #8a94a3;
-  --line: #dfe5ec;
+  --ink-900: #1f2937;
+  --ink-600: #64748b;
+  --ink-400: #94a3b8;
+  --line: #e5e7eb;
 
   /* 语义层 */
   --surface: #fff;
@@ -26,9 +26,17 @@
   --brand-deep: var(--brand-900);
   --brand-tint: var(--brand-100);
 
-  --danger: #c0392b;
-  --warning: #b7791f;
-  --success: #1e8e3e;
+  --danger: #dc2626;
+  --warning: #d97706;
+  --success: #16a34a;
+
+  --danger-tint: #fef2f2;
+  --warning-tint: #fffbeb;
+  --warning-border: #fde68a;
+  --warning-strong: #92400e;
+  --success-tint: #f0fdf4;
+  --muted-tint: #f1f5f9;
+  --mark-tint: #fef3c7;
 
   --radius: 10px;
   --radius-sm: 6px;
@@ -38,25 +46,25 @@
   --context-bar-h: 44px;
 
   /* Element Plus 主题覆盖（主色及其 5 档浅色 / 1 档深色） */
-  --el-color-primary: #2a6fb8;
-  --el-color-primary-light-3: #6a9acd;
-  --el-color-primary-light-5: #95b7dc;
-  --el-color-primary-light-7: #bfd4ea;
-  --el-color-primary-light-8: #d4e2f1;
-  --el-color-primary-light-9: #eaf1f8;
-  --el-color-primary-dark-2: #225993;
-  --el-color-danger: #c0392b;
-  --el-color-warning: #b7791f;
-  --el-color-success: #1e8e3e;
+  --el-color-primary: #2563eb;
+  --el-color-primary-light-3: #60a5fa;
+  --el-color-primary-light-5: #93c5fd;
+  --el-color-primary-light-7: #bfdbfe;
+  --el-color-primary-light-8: #dbeafe;
+  --el-color-primary-light-9: #eff6ff;
+  --el-color-primary-dark-2: #1d4ed8;
+  --el-color-danger: #dc2626;
+  --el-color-warning: #d97706;
+  --el-color-success: #16a34a;
   --el-border-radius-base: 8px;
   --el-font-size-base: 13px;
-  --el-text-color-primary: #1c2733;
-  --el-text-color-regular: #3a4a5c;
-  --el-text-color-secondary: #5b6775;
-  --el-text-color-placeholder: #8a94a3;
-  --el-border-color: #dfe5ec;
-  --el-border-color-light: #e8edf3;
-  --el-border-color-lighter: #eef2f7;
+  --el-text-color-primary: #1f2937;
+  --el-text-color-regular: #374151;
+  --el-text-color-secondary: #64748b;
+  --el-text-color-placeholder: #94a3b8;
+  --el-border-color: #e5e7eb;
+  --el-border-color-light: #e9eef3;
+  --el-border-color-lighter: #f1f5f9;
 }
 
 html,
@@ -144,7 +152,7 @@ body {
 }
 
 .ctx-total {
-  color: var(--danger);
+  color: var(--brand);
   font-variant-numeric: tabular-nums;
 }
 

@@ -1,6 +1,8 @@
 // 下单页《产品订购清单》docx 生成：从旧 web/app.js 的 DocxBuilder 原样移植。
 // 不依赖任何库：自己拼 OOXML + 造 zip（store 模式），保证与旧页面导出结果逐字节一致。
 
+import { lineCents, payment } from './money'
+
 type Para = {
   t: string
   size?: number
@@ -309,11 +311,19 @@ export type OrderDocInput = {
   items: OrderItemForDoc[]
   deliveryAddr: string
   payMode: 'full' | 'p30' | 'p50'
-  total: number
+  totalCents: number
 }
 
 export async function buildOrderDoc(input: OrderDocInput): Promise<{ blob: Blob; filename: string }> {
-  const { supplierName, partyAName, mainDate, items, deliveryAddr, payMode, total } = input
+  const { supplierName, partyAName, mainDate, items, deliveryAddr, payMode, totalCents } = input
+  const { total, advance, balance } = payment(totalCents, payMode)
+  let sum = 0
+  for (const item of items) {
+    const cents = lineCents(item.price, item.qty)
+    if (cents == null || item.amount !== cents / 100) throw new Error('请核对产品单价、数量与金额')
+    sum += cents
+  }
+  if (sum !== totalCents) throw new Error('产品明细与付款总金额不一致')
   let mainDateTxt = '【      】年【     】月【     】日'
   if (mainDate) {
     const p = mainDate.split('-').map(Number)
@@ -323,9 +333,9 @@ export async function buildOrderDoc(input: OrderDocInput): Promise<{ blob: Blob;
   if (payMode === 'full') {
     payText = `本产品订单总金额为${fmtAmt(total)}元，签订本产品订购清单，并经甲乙双方确认当次甲方应付金额后，甲方应及时向乙方付款。乙方应在甲方支付全部款项后7个工作日内向甲方开具等额合法有效的13%增值税专用发票。`
   } else if (payMode === 'p30') {
-    payText = `本产品订单总金额为${fmtAmt(total)}元，甲方签订合同后10个工作日内向乙方支付30%预付款，即${fmtAmt(total * 0.3)}元。乙方在收到预付款后20个自然日内完成生产，乙方生产完成后通知甲方，甲方收到通知后支付剩余尾款${fmtAmt(total * 0.7)}元。乙方应在甲方收货检验合格10个工作日内向甲方开具等额合法有效的13%增值税专用发票。`
+    payText = `本产品订单总金额为${fmtAmt(total)}元，甲方签订合同后10个工作日内向乙方支付30%预付款，即${fmtAmt(advance)}元。乙方在收到预付款后20个自然日内完成生产，乙方生产完成后通知甲方，甲方收到通知后支付剩余尾款${fmtAmt(balance)}元。乙方应在甲方收货检验合格10个工作日内向甲方开具等额合法有效的13%增值税专用发票。`
   } else {
-    payText = `本产品订单总金额为${fmtAmt(total)}元，甲方签订合同后10个工作日内向乙方支付50%预付款，即${fmtAmt(total * 0.5)}元。乙方在收到预付款后20个自然日内完成生产，乙方生产完成后通知甲方，甲方收到通知后支付剩余尾款${fmtAmt(total * 0.5)}元。乙方应在甲方收货检验合格10个工作日内向甲方开具等额合法有效的13%增值税专用发票。`
+    payText = `本产品订单总金额为${fmtAmt(total)}元，甲方签订合同后10个工作日内向乙方支付50%预付款，即${fmtAmt(advance)}元。乙方在收到预付款后20个自然日内完成生产，乙方生产完成后通知甲方，甲方收到通知后支付剩余尾款${fmtAmt(balance)}元。乙方应在甲方收货检验合格10个工作日内向甲方开具等额合法有效的13%增值税专用发票。`
   }
   const today = new Date()
   const dstr = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`

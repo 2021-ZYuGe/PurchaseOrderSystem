@@ -307,8 +307,16 @@ def _ensure_columns(conn):
     conn.execute("CREATE INDEX IF NOT EXISTS idx_contracts_end ON contracts(contract_end_date)")
 
 
+def ensure_contract_prices(conn):
+    conn.execute("""CREATE TABLE IF NOT EXISTS contract_item_prices (
+        contract_id INTEGER NOT NULL REFERENCES contracts(id) ON DELETE CASCADE,
+        product_name TEXT NOT NULL, spec TEXT NOT NULL, unit_price_text TEXT NOT NULL
+    )""")
+
+
 def init_schema(conn):
     conn.executescript(SCHEMA)
+    ensure_contract_prices(conn)
     _ensure_columns(conn)
     # 读取操作也经过这里；版本未变化时绝不能产生写事务，避免并发下变成只读连接。
     conn.execute("INSERT OR IGNORE INTO schema_meta(key, value) VALUES('schema_version', ?)", (SCHEMA_VERSION,))
@@ -509,6 +517,13 @@ def _upsert_contract_records(conn, records):
                  term_start, term_start, term_end, term_end, cid),
             )
         conn.execute("DELETE FROM contract_sign_dates WHERE contract_id=?", (cid,))
+        if "产品单价" in record:
+            conn.execute("DELETE FROM contract_item_prices WHERE contract_id=? OR contract_id IN "
+                         "(SELECT id FROM contracts WHERE contract_no=? AND contract_no<>'')", (cid, no))
+            conn.executemany(
+                "INSERT INTO contract_item_prices VALUES (?, ?, ?, ?)",
+                [(cid, name, spec, raw) for name, spec, raw in record["产品单价"]],
+            )
         for pos, value in enumerate(signs):
             conn.execute(
                 "INSERT INTO contract_sign_dates(contract_id, position, sign_date) VALUES(?, ?, ?)",

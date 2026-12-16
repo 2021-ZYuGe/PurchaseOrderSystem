@@ -165,7 +165,7 @@ def save_data_js(P, S, idx=None, expected_revision=None, expected_idx=None, cont
 
 
 def load_batch_contracts(path):
-    """读批次合同台账；缺失或损坏时返回空表，不影响产品合并主流程。"""
+    """读批次合同台账，缺失或损坏时返回空表，由调用方中止本批。"""
     if not os.path.exists(path):
         return []
     try:
@@ -676,6 +676,8 @@ def main():
         pause()
         return
     batch_contracts = load_batch_contracts(os.path.join(tmp, "web", "_批次合同.json"))
+    if not batch_contracts or any(not c.get("产品单价") for c in batch_contracts):
+        raise RuntimeError("批次合同或产品单价明细不完整，本批未提交。")
     old_P, old_S = sqlite_store.get_catalog()
 
     print()

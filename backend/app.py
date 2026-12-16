@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.api import contracts, documents, legacy, orders, products, settings, suppliers, sync, system
+from backend.api import contracts, documents, download, legacy, orders, products, settings, suppliers, sync, system
 from backend.api.runtime import router as runtime_router
 from backend.core import store
 from backend.errors import RequestIDMiddleware, install_error_handlers
@@ -40,7 +40,7 @@ def create_app(config, mount_static=True) -> FastAPI:
 
     for router in (system.router, settings.router, products.router, suppliers.router,
                    contracts.router, documents.router, sync.router, orders.router,
-                   legacy.router, runtime_router):
+                   download.router, legacy.router, runtime_router):
         app.include_router(router)
 
     # 未知的 /api/* 仍走统一 JSON 404，而不是落到静态目录的纯文本 404

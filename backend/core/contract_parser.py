@@ -707,6 +707,7 @@ def main():
             "签署日期": parse_sign_dates(doc),
             "合同起始": term_start,
             "合同截止": term_end,
+            "产品单价": [],
         })
 
         # 表格提取
@@ -738,6 +739,9 @@ def main():
                 if 0 <= ci_price < len(cells):
                     price = parse_money(cells[ci_price].text)
 
+                # 在按名称合并产品前保留原始单价，供增量批次按合同追溯。
+                raw_price = cells[ci_price].text.strip() if 0 <= ci_price < len(cells) else ""
+                contract_records[-1]["产品单价"].append([name, spec, raw_price])
                 imgs = []
                 if 0 <= ci_img < len(cells):
                     imgs = extract_cell_images(doc, cells[ci_img])

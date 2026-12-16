@@ -47,6 +47,7 @@ import { useRoute } from 'vue-router'
 import {
   AlarmClock,
   DocumentAdd,
+  Download,
   Expand,
   Fold,
   Refresh,
@@ -65,6 +66,7 @@ const navItems = [
   { key: 'order', label: '下单', to: '/', icon: ShoppingCart },
   { key: 'contract', label: '主合同（新签/续签）', to: '/contract', icon: DocumentAdd },
   { key: 'expiry', label: '合同到期', to: '/expiry', icon: AlarmClock },
+  { key: 'download', label: '合同下载', to: '/download', icon: Download },
   { key: 'data', label: '数据更新', to: '/data', icon: Refresh },
 ]
 
@@ -140,7 +142,7 @@ const statusTitle = computed(() => {
   height: 100vh;
   flex-shrink: 0;
   background: var(--brand-deep);
-  color: #dcebff;
+  color: #cbd5e1;
   transition: width 0.18s ease;
 }
 
@@ -202,7 +204,7 @@ const statusTitle = computed(() => {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #f59e0b;
+  background: var(--warning);
   border: 1.5px solid var(--brand-deep);
 }
 
@@ -222,7 +224,7 @@ const statusTitle = computed(() => {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 8px;
-  color: #dcebff;
+  color: #cbd5e1;
   font-size: 13px;
   text-decoration: none;
   white-space: nowrap;
@@ -311,7 +313,7 @@ const statusTitle = computed(() => {
   gap: 8px;
   padding: 6px 8px;
   border-radius: 6px;
-  color: #dcebff;
+  color: #cbd5e1;
   font-size: 12px;
   text-decoration: none;
   white-space: nowrap;
@@ -328,23 +330,23 @@ const statusTitle = computed(() => {
   height: 7px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #7fd39a;
+  background: var(--success);
 }
 
 .sb-status.muted .status-text {
-  color: #b8cbe0;
+  color: var(--ink-400);
 }
 
 .sb-status.warn {
-  color: #ffd58a;
+  color: var(--warning);
 }
 
 .sb-status.warn .status-dot {
-  background: #f5b041;
+  background: var(--warning);
 }
 
 .sb-status.info .status-dot {
-  background: #7fc8ff;
+  background: var(--brand);
 }
 
 .status-text {

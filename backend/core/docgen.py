@@ -12,6 +12,7 @@ import re
 import sys
 import urllib.parse
 from copy import deepcopy
+from decimal import Decimal, ROUND_HALF_UP
 from datetime import datetime, timedelta
 
 from docx import Document
@@ -462,7 +463,7 @@ def _fill_simple_contact(para, src):
 
 def _money(v):
     try:
-        return '{:,.2f}'.format(float(v))
+        return '{:,.2f}'.format(Decimal(str(v)))
     except Exception:
         return str(v)
 
@@ -475,11 +476,14 @@ def _pay_clause(t, amount):
         rate += '%'
     inv = '普通' if str(t.get('invoice_type') or '专票').strip() == '普票' else '专用'
     invoice = '%s增值税%s发票' % (rate or '13%', inv)
+    amount = Decimal(str(amount))
     total = _money(amount)
+    if mode in ('p30', 'p50'):
+        ratio = Decimal('0.3' if mode == 'p30' else '0.5')
+        pre = (amount * ratio).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        rest = amount - pre
 
     if mode == 'p30':
-        pre = float(amount) * 0.3
-        rest = float(amount) - pre
         return ('本产品订单总金额为%s元，甲方签订合同后10个工作日内向乙方支付30%%预付款，即%s元。'
                 '乙方在收到预付款后20个自然日内完成生产，乙方生产完成后通知甲方，'
                 '甲方收到通知后支付剩余尾款%s元。'
@@ -487,8 +491,6 @@ def _pay_clause(t, amount):
                 % (total, _money(pre), _money(rest), invoice))
 
     if mode == 'p50':
-        pre = float(amount) * 0.5
-        rest = float(amount) - pre
         return ('本产品订单总金额为%s元，甲方签订合同后10个工作日内向乙方支付50%%预付款，即%s元。'
                 '乙方在收到预付款后20个自然日内完成生产，乙方生产完成后通知甲方，'
                 '甲方收到通知后支付剩余尾款%s元。'

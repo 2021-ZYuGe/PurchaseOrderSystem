@@ -101,7 +101,9 @@
         <div class="sec-title">收款账户（必须对公）</div>
         <div class="field full">
           <label>开户名称</label>
-          <el-input v-model="b.bank_name" placeholder="一般就是公司全称" />
+          <el-input v-model="b.bank_name" :readonly="followCompany" placeholder="一般就是公司全称" />
+          <el-checkbox v-model="followCompany">与公司全称一致</el-checkbox>
+          <div v-if="b.bank_name && b.bank_name.trim() !== b.name.trim()" class="hint">开户名称与公司全称不同，请核对收款账户。</div>
         </div>
         <div class="field">
           <label>对公账号 <span v-if="isReq('b_bank_account')" class="req">*</span></label>
@@ -366,15 +368,16 @@ function isReq(key: string): boolean {
 }
 
 function chooseMode(m: Mode) {
-  if (m === 'new' && mode.value === 'renew' && hasBData()) {
-    if (!window.confirm('首次签约会清空已填的乙方信息，继续？')) return
-  }
-  mode.value = m
-  if (m === 'new') {
+  if (m === mode.value) return
+  if (mode.value && hasBData() && !window.confirm('切换签约情况会清空乙方信息和本次金额，继续？')) return
+  if (mode.value) {
     picked.value = null
     pickedTip.value = ''
+    supName.value = ''
+    followCompany.value = true
     clearB()
   }
+  mode.value = m
 }
 
 function hasBData(): boolean {
@@ -384,7 +387,6 @@ function hasBData(): boolean {
 
 function chooseType(t: Type) {
   type.value = t
-  if (t === 'dropship') payMode.value = 'full'
 }
 
 function choosePay(p: 'full' | 'p30' | 'p50') {
@@ -406,11 +408,13 @@ watch(() => form.t_pay_threshold, () => {
   const v = Number.isFinite(n) && n >= 0 ? n : 0
   localStorage.setItem('payThreshold', String(v))
 })
-watch(() => b.name, (name) => {
-  if (!b.bank_name.trim()) b.bank_name = name
+const followCompany = ref(true)
+watch([followCompany, () => b.name], ([follow, name]) => {
+  if (follow) b.bank_name = name
 })
 
 function fillB(s: ArchiveSupplier) {
+  followCompany.value = !s.bank_name || s.bank_name === s.name
   b.name = s.name || ''
   b.credit_code = s.credit_code || ''
   b.contact = s.contact || ''
@@ -435,9 +439,9 @@ function clearB() {
 function pickSup(name: string) {
   const hit = arch.value.find((s) => s.name === name)
   if (!hit) return
-  if (picked.value && picked.value.name !== hit.name && hasBData()) {
+  if (picked.value?.name !== hit.name && hasBData()) {
     if (!window.confirm('选择另一家供应商会覆盖已填的乙方信息，继续？')) {
-      supName.value = picked.value.name
+      supName.value = picked.value?.name || ''
       return
     }
   }
@@ -549,6 +553,11 @@ async function generate() {
   if (!mode.value) {
     msg.cls = 'err'
     msg.text = '先在第 1 步选一下：这次是「续签 / 到期重签」还是「首次签约」。'
+    return
+  }
+  if (mode.value === 'renew' && !picked.value) {
+    msg.cls = 'err'
+    msg.text = '请先选择续签供应商。'
     return
   }
   if (!validate()) return
@@ -795,6 +804,7 @@ onMounted(async () => {
   text-align: right;
 }
 
+.field .el-checkbox,
 .field .hint {
   grid-column: 2;
   margin-top: 0;

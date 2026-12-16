@@ -444,11 +444,11 @@ onBeforeUnmount(() => {
 }
 
 .warn-box {
-  background: #fff8e1;
-  border: 1px solid #f0d58c;
+  background: var(--warning-tint);
+  border: 1px solid var(--warning-border);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
-  color: #7a5a12;
+  color: var(--warning-strong);
   font-size: 13px;
   line-height: 1.7;
   margin-bottom: 10px;

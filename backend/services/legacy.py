@@ -204,6 +204,9 @@ def _set_sync(**kw):
 
 
 def start_sync():
+    from backend.services import download as download_service
+    if download_service.is_running():
+        return {'ok': False, 'error': '正在下载合同，请稍后再更新'}
     with SYNC_LOCK:
         if SYNC_STATE.get('state') == 'running':
             return {'ok': False, 'error': '正在更新中，请稍候'}

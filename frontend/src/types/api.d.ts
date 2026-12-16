@@ -244,6 +244,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/download/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_download_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/download/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Status */
+        get: operations["get_status_api_download_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/download/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_api_download_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/download/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop */
+        post: operations["stop_api_download_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/archive": {
         parameters: {
             query?: never;
@@ -507,6 +575,279 @@ export interface components {
         ContractSourcesUpdate: {
             /** Sources */
             sources: string[];
+        };
+        /** DownloadFailedItem */
+        DownloadFailedItem: {
+            /**
+             * Code
+             * @default
+             */
+            code: string;
+            /**
+             * File Name
+             * @default
+             */
+            file_name: string;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+        };
+        /** DownloadResult */
+        DownloadResult: {
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /**
+             * Downloaded
+             * @default 0
+             */
+            downloaded: number;
+            /**
+             * Skipped Existing
+             * @default 0
+             */
+            skipped_existing: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /** Failed Items */
+            failed_items?: components["schemas"]["DownloadFailedItem"][];
+            /** Failed Codes */
+            failed_codes?: string[];
+            /**
+             * No Attachment
+             * @default 0
+             */
+            no_attachment: number;
+            /**
+             * Keyword Skipped
+             * @default 0
+             */
+            keyword_skipped: number;
+            /**
+             * Targets
+             * @default 0
+             */
+            targets: number;
+            /**
+             * Stopped
+             * @default false
+             */
+            stopped: boolean;
+        };
+        /** DownloadSettings */
+        DownloadSettings: {
+            /**
+             * Out Dir
+             * @default
+             */
+            out_dir: string;
+            /**
+             * Template
+             * @default 合同审批流程
+             */
+            template: string;
+            /**
+             * Keyword
+             * @default 合同
+             */
+            keyword: string;
+            /**
+             * Scope
+             * @default all
+             */
+            scope: string;
+            /**
+             * Since
+             * @default
+             */
+            since: string;
+            /**
+             * Delay
+             * @default 1
+             */
+            delay: number;
+            /**
+             * Limit
+             * @default 0
+             */
+            limit: number;
+            /**
+             * Codes
+             * @default
+             */
+            codes: string;
+            /**
+             * Refresh
+             * @default false
+             */
+            refresh: boolean;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /**
+             * Remember Url
+             * @default false
+             */
+            remember_url: boolean;
+            /**
+             * Has Saved Url
+             * @default false
+             */
+            has_saved_url: boolean;
+            /**
+             * Saved Url Masked
+             * @default
+             */
+            saved_url_masked: string;
+        };
+        /** DownloadStartRequest */
+        DownloadStartRequest: {
+            /** Url */
+            url?: string | null;
+            /** Remember Url */
+            remember_url?: boolean | null;
+            /** Out Dir */
+            out_dir?: string | null;
+            /** Template */
+            template?: string | null;
+            /** Keyword */
+            keyword?: string | null;
+            /** Scope */
+            scope?: ("all" | "active" | "done" | "paid") | null;
+            /** Since */
+            since?: string | null;
+            /** Delay */
+            delay?: number | null;
+            /** Limit */
+            limit?: number | null;
+            /** Codes */
+            codes?: string | null;
+            /** Refresh */
+            refresh?: boolean | null;
+            /** Dry Run */
+            dry_run?: boolean | null;
+        };
+        /** DownloadStatus */
+        DownloadStatus: {
+            /**
+             * State
+             * @default idle
+             */
+            state: string;
+            /**
+             * Stage
+             * @default idle
+             */
+            stage: string;
+            /**
+             * Stage Label
+             * @default
+             */
+            stage_label: string;
+            /**
+             * Percent
+             * @default 0
+             */
+            percent: number;
+            /**
+             * Indeterminate
+             * @default false
+             */
+            indeterminate: boolean;
+            /**
+             * Detail Done
+             * @default 0
+             */
+            detail_done: number;
+            /**
+             * Detail Total
+             * @default 0
+             */
+            detail_total: number;
+            /**
+             * File Done
+             * @default 0
+             */
+            file_done: number;
+            /**
+             * File Total
+             * @default 0
+             */
+            file_total: number;
+            /**
+             * Downloaded
+             * @default 0
+             */
+            downloaded: number;
+            /**
+             * Skipped Existing
+             * @default 0
+             */
+            skipped_existing: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * No Attachment
+             * @default 0
+             */
+            no_attachment: number;
+            /**
+             * Keyword Skipped
+             * @default 0
+             */
+            keyword_skipped: number;
+            /** Eta Seconds */
+            eta_seconds?: number | null;
+            /** Logs */
+            logs?: string[];
+            result?: components["schemas"]["DownloadResult"] | null;
+            /**
+             * Import State
+             * @default idle
+             */
+            import_state: string;
+            /**
+             * Import Message
+             * @default
+             */
+            import_message: string;
+            /**
+             * Error
+             * @default
+             */
+            error: string;
+            /**
+             * Out Dir
+             * @default
+             */
+            out_dir: string;
+            /**
+             * Started At
+             * @default
+             */
+            started_at: string;
+            /**
+             * Finished At
+             * @default
+             */
+            finished_at: string;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
         };
         /** ExpiryCounts */
         ExpiryCounts: {
@@ -799,8 +1140,23 @@ export interface components {
             /** Path */
             path?: string | null;
         };
+        /** PriceSource */
+        PriceSource: {
+            /** Supplier */
+            supplier: string;
+            /** Contract */
+            contract: string;
+            /** Signed */
+            signed: string;
+            /** Price */
+            price: number;
+        };
         /** Product */
         Product: {
+            /** Price Sources */
+            price_sources?: components["schemas"]["PriceSource"][];
+            /** Suggested Price */
+            suggested_price?: number | null;
             /** Id */
             id: string;
             /** Name */
@@ -1261,6 +1617,7 @@ export interface operations {
             query?: {
                 q?: string | null;
                 supplier?: string | null;
+                preferred_supplier?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -1567,6 +1924,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncPending"];
+                };
+            };
+        };
+    };
+    get_settings_api_download_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadSettings"];
+                };
+            };
+        };
+    };
+    get_status_api_download_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadStatus"];
+                };
+            };
+        };
+    };
+    start_api_download_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DownloadStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_api_download_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadStatus"];
                 };
             };
         };

@@ -48,7 +48,7 @@ class IndexRebuild(unittest.TestCase):
 
     def test_migrate_rebuilds_index_and_keeps_contracts(self):
         applied = migrate(self.db, MIGRATIONS, backup=True)
-        self.assertEqual(applied, [1, 2])
+        self.assertEqual(applied, [1, 2, 3])
         self.assertTrue(list((Path(self._tmp.name) / 'backups').glob('*_before_migration.db')))
         conn = sqlite3.connect(str(self.db))
         try:
@@ -64,7 +64,7 @@ class IndexRebuild(unittest.TestCase):
             self.assertEqual(len(rows), unique)
         finally:
             conn.close()
-        self.assertEqual(applied_versions(self.db), [1, 2])
+        self.assertEqual(applied_versions(self.db), [1, 2, 3])
 
     def test_save_index_dedupes_by_contract_no(self):
         old = store.DB_PATH

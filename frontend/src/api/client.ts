@@ -126,8 +126,8 @@ export const fetchSuppliers = (limit = 200) =>
 
 export const fetchSystemInfo = () => getJson<SystemInfo>('/api/system/info')
 
-export const searchProducts = (q: string, limit = 20) =>
-  getJson<ProductList>(`/api/products?q=${encodeURIComponent(q)}&limit=${limit}`)
+export const searchProducts = (q: string, supplier: string, limit = 20) =>
+  getJson<ProductList>(`/api/products?q=${encodeURIComponent(q)}&preferred_supplier=${encodeURIComponent(supplier)}&limit=${limit}`)
 
 export const fetchContractStatus = () => getJson<LegacyContractStatus>('/api/contract_status')
 
@@ -223,4 +223,104 @@ export const pickContractDirectory = (initialPath?: string) =>
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ initial_path: initialPath || null }),
+  })
+
+// ---------------- 合同下载（易快报） ----------------
+export type DownloadScope = 'all' | 'active' | 'done' | 'paid'
+
+export type DownloadSettings = {
+  out_dir: string
+  template: string
+  keyword: string
+  scope: DownloadScope
+  since: string
+  delay: number
+  limit: number
+  codes: string
+  refresh: boolean
+  dry_run: boolean
+  remember_url: boolean
+  has_saved_url: boolean
+  saved_url_masked: string
+}
+
+export type DownloadStartPayload = {
+  url?: string | null
+  remember_url?: boolean | null
+  out_dir?: string | null
+  template?: string | null
+  keyword?: string | null
+  scope?: DownloadScope | null
+  since?: string | null
+  delay?: number | null
+  limit?: number | null
+  codes?: string | null
+  refresh?: boolean | null
+  dry_run?: boolean | null
+}
+
+export type DownloadFailedItem = {
+  code: string
+  file_name: string
+  error: string
+}
+
+export type DownloadResult = {
+  dry_run: boolean
+  downloaded: number
+  skipped_existing: number
+  failed: number
+  failed_items: DownloadFailedItem[]
+  failed_codes: string[]
+  no_attachment: number
+  keyword_skipped: number
+  targets: number
+  stopped: boolean
+}
+
+export type DownloadStatus = {
+  state: 'idle' | 'running' | 'done' | 'error' | 'stopped' | string
+  stage: string
+  stage_label: string
+  percent: number
+  indeterminate: boolean
+  detail_done: number
+  detail_total: number
+  file_done: number
+  file_total: number
+  downloaded: number
+  skipped_existing: number
+  failed: number
+  no_attachment: number
+  keyword_skipped: number
+  eta_seconds: number | null
+  logs: string[]
+  result: DownloadResult | null
+  import_state: string
+  import_message: string
+  error: string
+  out_dir: string
+  started_at: string
+  finished_at: string
+  message: string
+}
+
+export const fetchDownloadSettings = () =>
+  requestJson<DownloadSettings>('/api/download/settings')
+
+export const fetchDownloadStatus = () =>
+  requestJson<DownloadStatus>('/api/download/status')
+
+export const startDownload = (payload: DownloadStartPayload) =>
+  requestJson<DownloadStatus>('/api/download/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+
+export const stopDownload = () =>
+  requestJson<DownloadStatus>('/api/download/stop', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
   })

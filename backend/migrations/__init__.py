@@ -32,10 +32,16 @@ def _index_by_contract_no(conn):
     rebuild_imported_index(conn)
 
 
+def _contract_prices(conn):
+    from backend.core.store import ensure_contract_prices
+    ensure_contract_prices(conn)
+
+
 # 现有库的基线：只记录版本，不改变结构。以后的结构变更按版本号往后追加。
 MIGRATIONS: List[Migration] = [
     Migration(1, 'baseline', _baseline),
     Migration(2, 'imported_index_by_contract_no', _index_by_contract_no),
+    Migration(3, 'contract_item_prices', _contract_prices),
 ]
 
 

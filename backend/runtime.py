@@ -74,7 +74,13 @@ def watch_pages(grace=6.0):
             sync_running = sync_status().get('state') == 'running'
         except Exception:
             pass
-        if alive_count() == 0 and not sync_running:
+        download_running = False
+        try:
+            from backend.services.download import is_running as download_running_check
+            download_running = download_running_check()
+        except Exception:
+            pass
+        if alive_count() == 0 and not sync_running and not download_running:
             if empty_since is None:
                 empty_since = time.time()
             elif time.time() - empty_since >= grace:

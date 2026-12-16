@@ -27,15 +27,15 @@ export function daysLeft(iso: string | null | undefined): number | null {
 }
 
 export const BUCKET_META: Record<string, { label: string; color: string; bg: string }> = {
-  expired: { label: '已过期', color: '#b71c1c', bg: '#fdecea' },
-  d3: { label: '3 天内', color: '#b71c1c', bg: '#fdecea' },
-  d7: { label: '1 周内', color: '#e65100', bg: '#fff3e0' },
-  d30: { label: '1 个月内', color: '#b26a00', bg: '#fff8e1' },
-  d90: { label: '3 个月内', color: '#1565c0', bg: '#e8f1fb' },
-  d180: { label: '6 个月内', color: '#1b5e20', bg: '#e8f5e9' },
-  ok: { label: '6 个月以上', color: '#1b5e20', bg: '#e8f5e9' },
-  pending: { label: '待确认', color: '#6a1b9a', bg: '#f3e5f5' },
-  unknown: { label: '未登记', color: '#5f6b7a', bg: '#f0f2f5' },
+  expired: { label: '已过期', color: '#dc2626', bg: '#fef2f2' },
+  d3: { label: '3 天内', color: '#dc2626', bg: '#fef2f2' },
+  d7: { label: '1 周内', color: '#d97706', bg: '#fffbeb' },
+  d30: { label: '1 个月内', color: '#d97706', bg: '#fffbeb' },
+  d90: { label: '3 个月内', color: '#2563eb', bg: '#eff6ff' },
+  d180: { label: '6 个月内', color: '#16a34a', bg: '#f0fdf4' },
+  ok: { label: '6 个月以上', color: '#16a34a', bg: '#f0fdf4' },
+  pending: { label: '待确认', color: '#d97706', bg: '#fffbeb' },
+  unknown: { label: '未登记', color: '#64748b', bg: '#f1f5f9' },
 }
 
 export function bucketOf(days: number | null): string {

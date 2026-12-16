@@ -20,7 +20,16 @@ class PartyGroup(BaseModel):
     pending: bool = False
 
 
+class PriceSource(BaseModel):
+    supplier: str
+    contract: str
+    signed: str
+    price: float
+
+
 class Product(BaseModel):
+    price_sources: list[PriceSource] = Field(default_factory=list)
+    suggested_price: Optional[float] = None
     id: str
     name: str
     spec: str = ''
@@ -243,3 +252,80 @@ class PickDirectoryRequest(BaseModel):
 
 class PickedDirectory(BaseModel):
     path: Optional[str] = None
+
+
+class DownloadSettings(BaseModel):
+    out_dir: str = ''
+    template: str = '合同审批流程'
+    keyword: str = '合同'
+    scope: str = 'all'
+    since: str = ''
+    delay: float = 1.0
+    limit: int = 0
+    codes: str = ''
+    refresh: bool = False
+    dry_run: bool = False
+    remember_url: bool = False
+    has_saved_url: bool = False
+    saved_url_masked: str = ''
+
+
+class DownloadStartRequest(BaseModel):
+    url: Optional[str] = None
+    remember_url: Optional[bool] = None
+    out_dir: Optional[str] = None
+    template: Optional[str] = None
+    keyword: Optional[str] = None
+    scope: Optional[Literal['all', 'active', 'done', 'paid']] = None
+    since: Optional[str] = None
+    delay: Optional[float] = None
+    limit: Optional[int] = None
+    codes: Optional[str] = None
+    refresh: Optional[bool] = None
+    dry_run: Optional[bool] = None
+
+
+class DownloadFailedItem(BaseModel):
+    code: str = ''
+    file_name: str = ''
+    error: str = ''
+
+
+class DownloadResult(BaseModel):
+    dry_run: bool = False
+    downloaded: int = 0
+    skipped_existing: int = 0
+    failed: int = 0
+    failed_items: list[DownloadFailedItem] = Field(default_factory=list)
+    failed_codes: list[str] = Field(default_factory=list)
+    no_attachment: int = 0
+    keyword_skipped: int = 0
+    targets: int = 0
+    stopped: bool = False
+
+
+class DownloadStatus(BaseModel):
+    state: str = 'idle'
+    stage: str = 'idle'
+    stage_label: str = ''
+    percent: int = 0
+    indeterminate: bool = False
+    detail_done: int = 0
+    detail_total: int = 0
+    file_done: int = 0
+    file_total: int = 0
+    downloaded: int = 0
+    skipped_existing: int = 0
+    failed: int = 0
+    no_attachment: int = 0
+    keyword_skipped: int = 0
+    eta_seconds: Optional[int] = None
+    logs: list[str] = Field(default_factory=list)
+    result: Optional[DownloadResult] = None
+    import_state: str = 'idle'
+    import_message: str = ''
+    error: str = ''
+    out_dir: str = ''
+    started_at: str = ''
+    finished_at: str = ''
+    message: str = ''
