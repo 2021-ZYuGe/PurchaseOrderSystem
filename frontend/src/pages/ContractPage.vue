@@ -5,7 +5,7 @@
         <span class="ctx-label">当前</span>
         <b :class="{ 'ctx-placeholder': !modeLabel }">{{ modeLabel || '未选情况' }}</b>
         <span class="ctx-sep">·</span>
-        <span :class="{ 'ctx-placeholder': !supplierLabel }">{{ supplierLabel || '未选供应商' }}</span>
+        <span :class="{ 'ctx-placeholder': !supplierLabel }">{{ supplierLabel || supplierPlaceholder }}</span>
         <span class="ctx-sep">·</span>
         <span :class="{ 'ctx-placeholder': !typeLabel }">{{ typeLabel || '未选合同类型' }}</span>
       </div>
@@ -338,6 +338,8 @@ const supplierLabel = computed(() => {
   if (mode.value === 'new') return b.name.trim()
   return ''
 })
+// 首次签约没有「选供应商」这一步，名字没填前不能提示「未选供应商」
+const supplierPlaceholder = computed(() => (mode.value === 'new' ? '新供应商' : '未选供应商'))
 const typeLabel = computed(() => TYPE_LABEL[type.value] || '')
 
 const payThreshold = computed(() => {

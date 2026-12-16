@@ -43,6 +43,7 @@ export const pendingInfo = reactive({
 
 export const syncing = ref(false)
 export const syncMessage = ref('')
+export const syncError = ref('')
 
 let syncTimer: number | null = null
 
@@ -121,16 +122,20 @@ export async function refreshAllStatus(): Promise<void> {
 export async function startSync(): Promise<void> {
   if (syncing.value) return
   syncing.value = true
-  syncMessage.value = '正在启动…'
+  syncError.value = ''
+  syncMessage.value = '正在检查合同来源目录…'
   try {
     const r = await postJson<{ ok: boolean; error?: string; total?: number }>('/api/sync_contracts', {})
     if (!r.ok) {
       syncing.value = false
       syncMessage.value = ''
-      ElMessage.warning(r.error || '没有检测到需要导入的新合同')
+      syncError.value = r.error || '没有检测到需要导入的新合同'
+      ElMessage.error(syncError.value)
       return
     }
-    syncMessage.value = `正在解析 ${r.total || 0} 份合同…`
+    syncMessage.value = r.total
+      ? `正在解析 ${r.total} 份合同…`
+      : '没有待导入的 .docx 合同，正在核对旧版 .doc…'
     if (syncTimer) window.clearInterval(syncTimer)
     syncTimer = window.setInterval(async () => {
       try {
@@ -141,13 +146,17 @@ export async function startSync(): Promise<void> {
           if (syncTimer) window.clearInterval(syncTimer)
           syncTimer = null
           syncing.value = false
+          syncMessage.value = ''
+          syncError.value = ''
           ElMessage.success(d.message || '更新完成')
           setTimeout(() => location.reload(), 700)
         } else if (d.state === 'error') {
           if (syncTimer) window.clearInterval(syncTimer)
           syncTimer = null
           syncing.value = false
-          ElMessage.error(d.message || '更新失败')
+          syncMessage.value = ''
+          syncError.value = d.message || '更新失败'
+          ElMessage.error(syncError.value)
         }
       } catch {
         /* 网络抖动下一轮再试 */
@@ -156,7 +165,8 @@ export async function startSync(): Promise<void> {
   } catch (e) {
     syncing.value = false
     syncMessage.value = ''
-    ElMessage.error((e as Error).message)
+    syncError.value = (e as Error).message || '更新失败'
+    ElMessage.error(syncError.value)
   }
 }
 
@@ -169,6 +179,7 @@ export function useSystem() {
     pendingInfo,
     syncing,
     syncMessage,
+    syncError,
     expiryBadgeCount,
     hasExpiryAlert,
     loadExpiry,

@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.api import contracts, documents, legacy, orders, products, suppliers, sync, system
+from backend.api import contracts, documents, legacy, orders, products, settings, suppliers, sync, system
 from backend.api.runtime import router as runtime_router
 from backend.core import store
 from backend.errors import RequestIDMiddleware, install_error_handlers
@@ -38,8 +38,9 @@ def create_app(config, mount_static=True) -> FastAPI:
         if not Path(src).is_dir():
             _log.warning('合同来源目录不可访问（仍可启动，页面上会提示）: %s', src)
 
-    for router in (system.router, products.router, suppliers.router, contracts.router,
-                   documents.router, sync.router, orders.router, legacy.router, runtime_router):
+    for router in (system.router, settings.router, products.router, suppliers.router,
+                   contracts.router, documents.router, sync.router, orders.router,
+                   legacy.router, runtime_router):
         app.include_router(router)
 
     # 未知的 /api/* 仍走统一 JSON 404，而不是落到静态目录的纯文本 404

@@ -17,17 +17,11 @@ import sys
 from docx import Document
 
 import sqlite_store
+from contract_sources import ContractSourcesError, require_contract_sources
 
 from paths import TOOLS_DIR as HERE                     # 工具/（路径统一由 paths.py 定义，不再各自算 __file__）
 from paths import ROOT                                  # 项目根目录
 OUT = str(sqlite_store.DB_PATH)
-
-# 常见的历史合同目录，逐个尝试
-CANDIDATE_DIRS = [
-    r'F:\合同审批附件_简丽冰',
-    r'E:\合同',
-    r'D:\合同',
-]
 
 FIELD_ALIAS = {
     '名称': ['供货单位（乙方）', '供货单位（乙方）:', '供货单位(乙方)', '乙方（供货方）', '乙方(供货方)',
@@ -287,11 +281,19 @@ def looks_like_company(name):
     return bool(name) and re.search(r'(公司|厂|店|中心|有限|合作社|工作室|研究院|集团|商行|经营部)', name) and len(name) >= 4
 
 
+def resolve_dirs(argv=None):
+    """命令行显式目录优先；否则读取合同来源目录配置（空/缺失报错）。"""
+    cli_dirs = list(sys.argv[1:] if argv is None else argv)
+    if cli_dirs:
+        return cli_dirs
+    return require_contract_sources()
+
+
 def main():
-    # 命令行可指定目录
-    dirs = sys.argv[1:] or [d for d in CANDIDATE_DIRS if os.path.isdir(d)]
-    if not dirs:
-        print('没有找到历史合同目录。请这样用：python 建立供应商档案.py "F:\\你的合同目录"')
+    try:
+        dirs = resolve_dirs()
+    except ContractSourcesError as exc:
+        print(exc)
         return
 
     files = []

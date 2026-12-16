@@ -226,3 +226,20 @@ class GeneratedDocument(BaseModel):
     path: Optional[str] = None
     url: Optional[str] = None
     todo: list[str] = Field(default_factory=list)
+
+
+class ContractSourcesState(BaseModel):
+    configured: bool = False
+    sources: list[str] = Field(default_factory=list)
+
+
+class ContractSourcesUpdate(BaseModel):
+    sources: list[str]
+
+
+class PickDirectoryRequest(BaseModel):
+    initial_path: Optional[str] = None
+
+
+class PickedDirectory(BaseModel):
+    path: Optional[str] = None

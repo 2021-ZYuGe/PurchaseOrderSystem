@@ -204,15 +204,22 @@ def _set_sync(**kw):
 
 
 def start_sync():
-    items = store.scan_pending_contracts().get('路径清单') or []
-    if not items:
-        return {'ok': False, 'error': '没有检测到需要导入的新合同'}
+    with SYNC_LOCK:
+        if SYNC_STATE.get('state') == 'running':
+            return {'ok': False, 'error': '正在更新中，请稍候'}
+    store.clear_pending_cache()
+    scan = store.scan_pending_contracts()
+    if scan.get('未配置'):
+        return {'ok': False, 'error': scan.get('配置说明') or '未配置合同目录，请先在数据更新页添加合同目录'}
+    items = scan.get('路径清单') or []
     with SYNC_LOCK:
         if SYNC_STATE.get('state') == 'running':
             return {'ok': False, 'error': '正在更新中，请稍候'}
         SYNC_STATE.update({
             'state': 'running', 'total': len(items), 'started': time.strftime('%H:%M:%S'),
-            'finished': '', 'message': '正在解析 %d 份合同…' % len(items),
+            'finished': '',
+            'message': ('正在解析 %d 份合同…' % len(items)) if items
+                       else '没有待导入的 .docx 合同，正在核对旧版 .doc…',
         })
     threading.Thread(target=_sync_worker, args=(items,), daemon=True).start()
     return {'ok': True, 'total': len(items)}
@@ -228,6 +235,8 @@ def _sync_worker(items):
         groups.setdefault(root, []).append(path)
 
     messages, ok_all = [], True
+    if not groups:
+        messages.append('没有需要导入的新合同')
     for root, paths in groups.items():
         listfile = os.path.join(str(store.DATA_DIR), '_待导入清单_%d.txt' % int(time.time() * 1000))
         try:
@@ -267,6 +276,8 @@ def _sync_worker(items):
         store.export_data_js()
     except Exception:
         pass
+    if not messages:
+        messages.append('更新完成')
     _set_sync(state='done' if ok_all else 'error',
               finished=time.strftime('%H:%M:%S'), message='；'.join(messages)[:300])
 

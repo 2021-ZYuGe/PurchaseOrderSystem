@@ -8,6 +8,9 @@ export type ProductList = components['schemas']['ProductList']
 export type Freshness = components['schemas']['Freshness']
 export type SystemInfo = components['schemas']['SystemInfo']
 export type SyncPending = components['schemas']['SyncPending']
+export type ContractSourcesState = components['schemas']['ContractSourcesState']
+export type ContractSourcesUpdate = components['schemas']['ContractSourcesUpdate']
+export type PickedDirectory = components['schemas']['PickedDirectory']
 export type LegacyPending = SyncPending & {
   未配置?: boolean
   配置说明?: string
@@ -149,3 +152,75 @@ export const makeContract = (payload: unknown) => postJson<DocResp>('/api/make_c
 
 export const makeInfoSheet = (payload: unknown) =>
   postJson<DocResp>('/api/make_info_sheet', payload)
+
+export type ContractSourceErrorItem = {
+  index?: number | null
+  reason?: string
+  message?: string
+}
+
+export type ApiResult<T> =
+  | { ok: true; data: T }
+  | {
+      ok: false
+      status: number
+      code: string
+      message: string
+      errors: ContractSourceErrorItem[]
+    }
+
+async function requestJson<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
+  let r: Response
+  try {
+    r = await fetch(url, { cache: 'no-store', ...(init || {}) })
+  } catch (e) {
+    return {
+      ok: false,
+      status: 0,
+      code: 'network_error',
+      message: (e as Error).message || '无法连接服务',
+      errors: [],
+    }
+  }
+  const text = await r.text()
+  let body: unknown = null
+  try {
+    body = text ? JSON.parse(text) : null
+  } catch {
+    body = null
+  }
+  if (r.ok) return { ok: true, data: body as T }
+  const obj = (body && typeof body === 'object' ? body : {}) as {
+    code?: string
+    message?: string
+    detail?: { errors?: ContractSourceErrorItem[] } | unknown
+  }
+  const errors =
+    obj.detail && typeof obj.detail === 'object' && Array.isArray((obj.detail as { errors?: unknown }).errors)
+      ? ((obj.detail as { errors: ContractSourceErrorItem[] }).errors || [])
+      : []
+  return {
+    ok: false,
+    status: r.status,
+    code: obj.code || 'http_error',
+    message: obj.message || `请求失败：${r.status}`,
+    errors,
+  }
+}
+
+export const fetchContractSources = () =>
+  requestJson<ContractSourcesState>('/api/settings/contract-sources')
+
+export const saveContractSources = (sources: string[]) =>
+  requestJson<ContractSourcesState>('/api/settings/contract-sources', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sources } satisfies ContractSourcesUpdate),
+  })
+
+export const pickContractDirectory = (initialPath?: string) =>
+  requestJson<PickedDirectory>('/api/settings/contract-sources/pick-directory', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ initial_path: initialPath || null }),
+  })

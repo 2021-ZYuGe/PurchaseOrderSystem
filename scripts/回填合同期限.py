@@ -17,6 +17,7 @@ import os
 import sys
 
 import sqlite_store
+from contract_sources import ContractSourcesError, require_contract_sources
 
 from paths import TOOLS_DIR as HERE                     # 工具/（路径统一由 paths.py 定义，不再各自算 __file__）
 from paths import ROOT                                  # 项目根目录
@@ -111,6 +112,14 @@ def iter_docx(dirs):
                 yield path
 
 
+def resolve_dirs(argv):
+    """显式命令行目录优先；否则读取合同来源目录配置（空/缺失报错）。"""
+    explicit = extra_dirs(argv)
+    if explicit:
+        return explicit
+    return require_contract_sources()
+
+
 def main():
     dry_run = "--dry-run" in sys.argv
     print()
@@ -118,6 +127,13 @@ def main():
     print("        采购下单系统 · 回填合同期限")
     print("=" * 58)
     print()
+
+    try:
+        dirs = resolve_dirs(sys.argv[1:])
+    except ContractSourcesError as exc:
+        print(exc)
+        pause()
+        return
 
     sqlite_store.ensure_database()
     parser = load_parser()
@@ -144,11 +160,6 @@ def main():
             by_no.setdefault(no, []).append(row)
         by_name.setdefault((row["filename"] or "").strip(), []).append(row)
 
-    dirs = sqlite_store._candidate_contract_dirs()
-    for extra in extra_dirs(sys.argv[1:]):
-        key = os.path.normcase(os.path.abspath(extra))
-        if all(os.path.normcase(os.path.abspath(d)) != key for d in dirs):
-            dirs.insert(0, extra)
     print("合同来源目录：")
     for d in dirs:
         print("  · %s" % d)

@@ -2,10 +2,13 @@
 
 重构后的服务端，前后端分离中的“后端”。只提供 JSON 接口，不返回 HTML。
 
-当前状态（2026-12-08）：
+当前状态（2026-12-15）：
 - 目录已重排：本目录在项目根的 `backend/`；前端源码在 `frontend/`，运维脚本在 `scripts/`。
 - `core/` 里有三份副本（`store.py`、`contract_parser.py`、`docgen.py`），与 `scripts/` 下的原件并存；`contract_parser.py` 与 `scripts/_工具_生成数据库.py` 必须逐字节相同。
 - 依赖：内置 `runtime/`（Python 3.13）已装 FastAPI / uvicorn / click，版本钉在 `requirements.txt`。**不要用 `D:\Python315` 装**——3.15 的轮子在 3.13 上用不了。
+- 合同来源目录可在数据更新页 `/data` 编辑；接口为 `GET/PUT /api/settings/contract-sources` 与 `POST /api/settings/contract-sources/pick-directory`。保存写回当前加载的配置文件（`CAIGOU_CONFIG` 优先，否则 `config/本机.json`），只替换 `contract_sources` 保留其它字段，UTF-8、2 空格缩进、临时文件后原子替换；保存前重读磁盘，文件缺失/JSON 损坏/结构异常拒绝且不覆盖；不生成 `.bak`、不写 `data/`。保存成功后立即更新内存配置与扫描缓存（无需重启，`/api/health`、`/api/system/info`、`/api/contract_status` 立即生效），更新进行中返回 409。目录校验拒绝磁盘/共享根目录、程序目录及其上级与内部子目录；错误 detail 只返回行下标与原因、不含绝对路径。
+- 目录选择框：`POST /api/settings/contract-sources/pick-directory` 用 ctypes 直接调 Windows 原生选择文件夹（无 tkinter/PowerShell 依赖）；取消返回 `path: null`；弹窗失败返回可读错误（503），输入框仍可手输；同时只允许打开一个。
+- 同步：`POST /api/sync_contracts` 先强制清空待导入扫描缓存并重扫；待导入 `.docx` 为 0 时也启动完整更新（跳过合并，仍执行旧版 `.doc` 补录与数据导出），完成消息说明「没有需要导入的新合同」及 `.doc` 补录份数；未配置目录或更新中返回错误。
 
 启动（在项目根目录）：
 - 双击 `start.bat`：单进程、自动开浏览器；端口取配置，被占用时拒绝启动（不抢旧系统）
@@ -18,8 +21,9 @@
 
 错误响应统一 `{code, message, detail}`；每个响应带 `X-Request-ID`，日志用同一个 ID 串联。
 
-接口（2026-12-04，全部同步 `def`、Pydantic 契约；`/docs` 可看，`/openapi.json` 是契约）：
+接口（2026-12-15，全部同步 `def`、Pydantic 契约；`/docs` 可看，`/openapi.json` 是契约）：
 - 系统：`GET /api/health`、`GET /api/system/freshness`、`GET /api/system/info`
+- 设置：`GET /api/settings/contract-sources`、`PUT /api/settings/contract-sources`、`POST /api/settings/contract-sources/pick-directory`
 - 产品：`GET /api/products?q=&supplier=&limit=&offset=`
 - 供应商：`GET /api/suppliers?q=&limit=&offset=`、`GET /api/suppliers/{name}/status?today=`
 - 合同：`GET /api/contracts`、`GET /api/contracts/expiry?today=`、`POST` / `DELETE /api/contracts/terms`

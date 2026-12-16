@@ -17,6 +17,7 @@ _HERE = str(Path(__file__).resolve().parent)     # 定位自身目录，只为�
 if _HERE not in sys.path:                       # 被别的进程用 importlib 加载时用得上
     sys.path.insert(0, _HERE)
 from paths import TOOLS_DIR as HERE, ROOT, DATA_DIR  # 唯一路径定义见 paths.py
+from contract_sources import ContractSourcesError, require_contract_sources  # noqa: E402
 import sqlite_store  # noqa: E402
 
 SEG = re.compile(r"[\u4e00-\u9fa5A-Za-z0-9（）()，。、：；【】\[\]\-—~％%\.]{4,}")
@@ -115,12 +116,10 @@ def parse_doc(path):
     }
 
 
-def _doc_files(paths=None):
-    if paths:
-        return [p for p in paths if os.path.isfile(p) and p.lower().endswith(".doc")]
+def _walk_docs(roots):
     out, seen = [], set()
-    for root in sqlite_store._candidate_contract_dirs():
-        if not os.path.isdir(root):
+    for root in roots:
+        if not root or not os.path.isdir(root):
             continue
         for dp, dn, fn in os.walk(root):
             dn[:] = [d for d in dn if not d.startswith("_")]
@@ -136,8 +135,23 @@ def _doc_files(paths=None):
     return out
 
 
+def _doc_files(paths=None):
+    if paths:
+        files, roots = [], []
+        for p in paths:
+            if os.path.isdir(p):
+                roots.append(p)
+            elif os.path.isfile(p) and str(p).lower().endswith(".doc"):
+                files.append(p)
+        files.extend(_walk_docs(roots))
+        return files
+    roots = require_contract_sources()
+    return _walk_docs(roots)
+
+
 def sync(dry_run=False, paths=None, quiet=False):
     """把 .doc 合同的日期/期限补进台账，返回统计字典。"""
+    files = _doc_files(paths)
     sqlite_store.ensure_database()
     rows = [dict(r) for r in _query("SELECT contract_no, supplier_name FROM contracts")]
     by_no = {(r["contract_no"] or "").strip().upper() for r in rows}
@@ -154,7 +168,6 @@ def sync(dry_run=False, paths=None, quiet=False):
         return ""
 
     records, skipped, unknown = [], [], []
-    files = _doc_files(paths)
     seen_no = set()
     for p in files:
         info = parse_doc(p)
@@ -293,7 +306,7 @@ def main():
     dry = "--dry-run" in sys.argv
     quiet = "--quiet" in sys.argv      # 被启动器调用时用：不打印、不等待
     summary = "--summary" in sys.argv  # 被更新包调用时用：只打印一行结果
-    paths = [a for a in sys.argv[1:] if os.path.isfile(a)]
+    paths = [a for a in sys.argv[1:] if os.path.isfile(a) or os.path.isdir(a)]
     if summary:
         r = sync(dry_run=dry, paths=paths, quiet=True)
         print("扫描 .doc %d 份，可补台账 %d 条，其中本次新增 %d 条"
@@ -326,4 +339,8 @@ if __name__ == "__main__":
             sys.stderr.reconfigure(encoding="gbk", errors="replace")
     except Exception:
         pass
-    main()
+    try:
+        main()
+    except ContractSourcesError as exc:
+        print("配置错误：%s" % exc)
+        sys.exit(1)

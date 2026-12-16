@@ -55,6 +55,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/settings/contract-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Contract Sources */
+        get: operations["get_contract_sources_api_settings_contract_sources_get"];
+        /** Update Contract Sources */
+        put: operations["update_contract_sources_api_settings_contract_sources_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings/contract-sources/pick-directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pick Contract Directory */
+        post: operations["pick_contract_directory_api_settings_contract_sources_pick_directory_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/products": {
         parameters: {
             query?: never;
@@ -458,6 +493,21 @@ export interface components {
             sign: components["schemas"]["Sign"];
             terms?: components["schemas"]["Terms"];
         };
+        /** ContractSourcesState */
+        ContractSourcesState: {
+            /**
+             * Configured
+             * @default false
+             */
+            configured: boolean;
+            /** Sources */
+            sources?: string[];
+        };
+        /** ContractSourcesUpdate */
+        ContractSourcesUpdate: {
+            /** Sources */
+            sources: string[];
+        };
         /** ExpiryCounts */
         ExpiryCounts: {
             /**
@@ -738,6 +788,16 @@ export interface components {
             path: string;
             /** Root */
             root: string;
+        };
+        /** PickDirectoryRequest */
+        PickDirectoryRequest: {
+            /** Initial Path */
+            initial_path?: string | null;
+        };
+        /** PickedDirectory */
+        PickedDirectory: {
+            /** Path */
+            path?: string | null;
         };
         /** Product */
         Product: {
@@ -1106,6 +1166,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemInfo"];
+                };
+            };
+        };
+    };
+    get_contract_sources_api_settings_contract_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSourcesState"];
+                };
+            };
+        };
+    };
+    update_contract_sources_api_settings_contract_sources_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContractSourcesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSourcesState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_contract_directory_api_settings_contract_sources_pick_directory_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickDirectoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickedDirectory"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

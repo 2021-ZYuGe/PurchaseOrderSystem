@@ -16,6 +16,7 @@ _TOOLS = Path(__file__).resolve().parents[1] / 'scripts'
 if str(_TOOLS) not in sys.path:
     sys.path.insert(0, str(_TOOLS))
 from paths import CONFIG_DIR as _CONFIG_DIR  # noqa: E402  唯一路径定义见 scripts/paths.py
+from contract_sources import get_config_path  # noqa: E402
 
 DEFAULT_PORT = 8899
 
@@ -38,7 +39,7 @@ class LocalConfig:
 
 
 def load_config(path=None) -> LocalConfig:
-    p = Path(path or os.environ.get('CAIGOU_CONFIG') or default_config_path()).expanduser()
+    p = Path(get_config_path(path))
     if not p.is_file():
         raise ConfigError(
             '配置缺失：%s 不存在。\n'

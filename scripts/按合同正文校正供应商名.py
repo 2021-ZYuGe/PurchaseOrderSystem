@@ -22,9 +22,7 @@ if _HERE not in sys.path:                       # 被别的进程用 importlib �
 from paths import TOOLS_DIR as HERE, ROOT, DATA_DIR  # 唯一路径定义见 paths.py
 
 import sqlite_store
-
-DIRS = [os.path.join(os.path.expanduser("~"), "Desktop", "合同下载"),
-        os.path.join(os.path.expanduser("~"), "Desktop", "易快报合同下载")]
+from contract_sources import ContractSourcesError, require_contract_sources
 
 
 def load_gen():
@@ -39,9 +37,11 @@ def norm(name):
     return re.sub(r"[\s　《》]", "", s)
 
 
-def doc_index():
+def doc_index(dirs=None):
+    if dirs is None:
+        dirs = require_contract_sources()
     idx = {}
-    for d in DIRS:
+    for d in dirs:
         if not os.path.isdir(d):
             continue
         for dp, dn, fn in os.walk(d):
@@ -102,13 +102,27 @@ def rewrite_contract_json(fixes):
             print("  JSON 校正 %d 处：%s" % (changed, os.path.basename(path)))
 
 
+def resolve_dirs(argv=None):
+    """显式目录参数优先（忽略 --apply 等开关）；否则读取合同来源目录配置。"""
+    args = sys.argv[1:] if argv is None else argv
+    explicit = [a for a in args if not a.startswith("--")]
+    if explicit:
+        return explicit
+    return require_contract_sources()
+
+
 def main():
     apply = "--apply" in sys.argv
+    try:
+        dirs = resolve_dirs()
+    except ContractSourcesError as exc:
+        print(exc)
+        return
     gen = load_gen()
     from docx import Document
 
     sqlite_store.ensure_database()
-    idx = doc_index()
+    idx = doc_index(dirs)
     with sqlite_store.session() as conn:
         rows = conn.execute("SELECT id, contract_no, filename, supplier_name FROM contracts").fetchall()
         supplier_names = [r[0] for r in conn.execute("SELECT name FROM suppliers")]
