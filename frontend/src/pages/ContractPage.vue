@@ -576,7 +576,7 @@ async function generate() {
     if (r.url) {
       msg.text = `已生成 ${r.name || ''}，正在打开保存窗口…`
       const saved = await saveUrl(r.url, r.name || '主合同.docx')
-      msg.text = saved === 'cancelled'
+      msg.text = saved.result === 'cancelled'
         ? `已取消保存，文件没有下载。服务端已生成的那份还在：${r.path || r.name || ''}`
         : `${saveText('合同', saved)}${check}${archived}`
     } else {
@@ -610,7 +610,7 @@ async function exportInfo() {
     if (r.url) {
       msg.text = `${r.name || ''} 已生成，正在打开保存窗口…`
       const saved = await saveUrl(r.url, r.name || '供应商信息收集表.docx')
-      msg.text = saved === 'cancelled'
+      msg.text = saved.result === 'cancelled'
         ? `已取消保存，文件没有下载。服务端已生成的那份还在：${r.path || r.name || ''}`
         : `${saveText('信息收集表', saved)}直接微信发给对方，让他照着填回来。`
     } else {

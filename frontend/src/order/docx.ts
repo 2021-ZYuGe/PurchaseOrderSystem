@@ -29,13 +29,16 @@ type Cell = {
 
 type Media = { b64: string; ext: string }
 
+// XML 1.0 只允许 \t \n \r 与 >= 0x20 的字符。页面输入（尤其甲方地址）若带进别的
+// 控制字符（如 \x01、\x0C），生成的 document.xml 不合法，Word/WPS 会报错或显示空白。
+// 这些字符统一替换成空格（原来只处理了 \x0B）。
 const esc = (s: unknown): string =>
   String(s == null ? '' : s)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    .replace(/\u000B/g, ' ')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, ' ')
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256)

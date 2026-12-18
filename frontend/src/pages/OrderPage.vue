@@ -798,11 +798,12 @@ async function exportMain() {
       payThreshold: threshold.value,
     })
     const saved = await saveBlob(blob, filename)
-    if (saved === 'cancelled') {
+    if (saved.result === 'cancelled') {
       ElMessage.info('已取消保存，主体合同没有导出')
       return
     }
-    ElMessage.success(saveText('主体合同', saved))
+    if (saved.reason) ElMessage.warning({ message: saveText('主体合同', saved), duration: 8000 })
+    else ElMessage.success(saveText('主体合同', saved))
   } catch (e) {
     ElMessage.error((e as Error).message)
   } finally {
@@ -846,12 +847,13 @@ async function exportDoc() {
       totalCents: totalCents.value,
     })
     const saved = await saveBlob(blob, filename)
-    if (saved === 'cancelled') {
+    if (saved.result === 'cancelled') {
       ElMessage.info('已取消保存，订购清单没有导出')
       return
     }
     exported.value = version === revision
-    ElMessage.success(saveText('订购清单', saved))
+    if (saved.reason) ElMessage.warning({ message: saveText('订购清单', saved), duration: 8000 })
+    else ElMessage.success(saveText('订购清单', saved))
   } catch (e) {
     ElMessage.error((e as Error).message)
   } finally {
