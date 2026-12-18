@@ -80,12 +80,12 @@ body,
 .app-main {
   flex: 1;
   min-width: 0;
-  padding: 20px 24px 40px;
+  padding: 22px 28px 64px;
 }
 
 .app-content {
   width: 100%;
-  max-width: 1360px;
+  max-width: 1240px;
   margin: 0 auto;
 }
 </style>

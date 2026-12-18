@@ -1,6 +1,7 @@
 <template>
   <aside class="app-sidebar" :class="{ collapsed }">
     <div class="sb-head">
+      <span class="side-logo" aria-hidden="true"><el-icon><Document /></el-icon></span>
       <div class="brand" :title="brandTitle">采购下单系统</div>
       <button
         type="button"
@@ -13,6 +14,8 @@
         <span v-if="collapsed && hasPendingDot" class="collapse-dot" />
       </button>
     </div>
+
+    <div v-if="!collapsed" class="side-section">工作台</div>
 
     <nav class="sb-nav" aria-label="主导航">
       <RouterLink
@@ -46,6 +49,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   AlarmClock,
+  Document,
   DocumentAdd,
   Download,
   Expand,
@@ -141,9 +145,22 @@ const statusTitle = computed(() => {
   width: var(--sidebar-w);
   height: 100vh;
   flex-shrink: 0;
-  background: var(--brand-deep);
-  color: #cbd5e1;
+  overflow: hidden;
+  background: linear-gradient(180deg, #14304b 0%, #122b43 46%, #0f263c 100%);
+  color: rgba(226, 232, 240, 0.72);
   transition: width 0.18s ease;
+}
+
+.app-sidebar::before {
+  content: '';
+  position: absolute;
+  left: -40px;
+  top: -60px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.22), transparent 68%);
+  pointer-events: none;
 }
 
 .app-sidebar.collapsed {
@@ -151,18 +168,34 @@ const statusTitle = computed(() => {
 }
 
 .sb-head {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 60px;
-  padding: 14px 12px 10px 16px;
+  gap: 10px;
+  min-height: 66px;
+  padding: 18px 12px 14px 16px;
+}
+
+.side-logo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 10px;
+  background: linear-gradient(140deg, #60a5fa, #2563eb 70%);
+  color: #fff;
+  font-size: 18px;
+  box-shadow: 0 6px 14px -4px rgba(37, 99, 235, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
 .brand {
-  font-size: 16px;
+  flex: 1;
+  min-width: 0;
+  font-size: 14.5px;
   font-weight: 600;
-  color: #fff;
+  color: #f1f5f9;
+  letter-spacing: 0.02em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -170,10 +203,11 @@ const statusTitle = computed(() => {
 
 .collapsed .sb-head {
   justify-content: center;
-  padding: 14px 0 10px;
+  padding: 18px 0 14px;
 }
 
-.collapsed .brand {
+.collapsed .brand,
+.collapsed .side-logo {
   display: none;
 }
 
@@ -182,19 +216,19 @@ const statusTitle = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
   cursor: pointer;
   transition: background-color 0.15s;
 }
 
 .collapse-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.13);
 }
 
 .collapse-dot {
@@ -204,16 +238,25 @@ const statusTitle = computed(() => {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--warning);
-  border: 1.5px solid var(--brand-deep);
+  background: #f59e0b;
+  border: 1.5px solid #122b43;
+}
+
+.side-section {
+  position: relative;
+  padding: 8px 20px 6px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: rgba(203, 213, 225, 0.42);
 }
 
 .sb-nav {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px;
+  gap: 3px;
+  padding: 0 10px 10px;
   overflow-y: auto;
 }
 
@@ -222,29 +265,45 @@ const statusTitle = computed(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  color: #cbd5e1;
-  font-size: 13px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 9px;
+  color: rgba(226, 232, 240, 0.72);
+  font-size: 13.5px;
   text-decoration: none;
   white-space: nowrap;
   transition: background-color 0.15s, color 0.15s;
 }
 
 .sb-item:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.06);
   color: #fff;
 }
 
 .sb-item.active {
-  background: rgba(255, 255, 255, 0.17);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.3), rgba(59, 130, 246, 0.1));
   color: #fff;
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.sb-item.active::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #60a5fa;
 }
 
 .sb-item .el-icon {
-  font-size: 16px;
+  font-size: 17px;
   flex-shrink: 0;
+}
+
+.sb-item.active .el-icon {
+  color: #93c5fd;
 }
 
 .sb-item .label {
@@ -258,12 +317,12 @@ const statusTitle = computed(() => {
   align-items: center;
   justify-content: center;
   min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--danger);
-  color: #fff;
-  font-size: 11px;
+  height: 17px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  font-size: 10.5px;
   font-weight: 600;
 }
 
@@ -272,12 +331,16 @@ const statusTitle = computed(() => {
 }
 
 .collapsed .sb-nav {
-  padding: 10px 6px;
+  padding: 4px 6px 10px;
 }
 
 .collapsed .sb-item {
   justify-content: center;
-  padding: 10px 0;
+  padding: 0;
+}
+
+.collapsed .sb-item.active::before {
+  left: -6px;
 }
 
 .collapsed .sb-item .label,
@@ -290,19 +353,25 @@ const statusTitle = computed(() => {
   position: absolute;
   top: 6px;
   right: 8px;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--danger);
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
 }
 
 .sb-foot {
-  padding: 10px 12px 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  position: relative;
+  margin: 0 12px 14px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .collapsed .sb-foot {
-  padding: 10px 0 14px;
+  margin: 0 8px 12px;
+  padding: 8px;
   display: flex;
   justify-content: center;
 }
@@ -311,42 +380,43 @@ const statusTitle = computed(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  color: #cbd5e1;
-  font-size: 12px;
+  border-radius: 7px;
+  color: rgba(226, 232, 240, 0.78);
+  font-size: 11.5px;
   text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
 }
 
 .sb-status:hover {
-  background: rgba(255, 255, 255, 0.09);
   color: #fff;
 }
 
 .status-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--success);
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.16);
 }
 
 .sb-status.muted .status-text {
-  color: var(--ink-400);
+  color: rgba(203, 213, 225, 0.6);
 }
 
 .sb-status.warn {
-  color: var(--warning);
+  color: #fcd34d;
 }
 
 .sb-status.warn .status-dot {
-  background: var(--warning);
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
 }
 
 .sb-status.info .status-dot {
-  background: var(--brand);
+  background: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
 }
 
 .status-text {
