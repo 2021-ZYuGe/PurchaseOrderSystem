@@ -285,6 +285,38 @@ class FullDownloadFlowTests(_ServerTestBase):
             server.shutdown()
             server.server_close()
 
+    def test_auto_import_real_start_sync_not_blocked_by_download_job(self):
+        """自动导入要走真实 legacy.start_sync：下载任务自身 state=running 时不能被它自己拦住。"""
+        from backend import schemas
+        from backend.services.download import start_job
+
+        def fake_exec(params, reporter):
+            reporter.counts['downloaded'] = 1
+            reporter.push_counts()
+            return self.fake_result(downloaded=1)
+
+        fake_proc = mock.Mock(stdout='合并完成'.encode('gbk'))
+        with mock.patch.object(download, '_execute_download', side_effect=fake_exec), \
+             mock.patch.object(legacy.store, 'clear_pending_cache'), \
+             mock.patch.object(legacy.store, 'scan_pending_contracts',
+                               return_value={'未配置': False, '已配置': True,
+                                             '路径清单': [{'路径': str(self.dl / 'S1_测试合同.docx'),
+                                                         '根': str(self.dl)}],
+                                             '已检查目录': []}) as scan, \
+             mock.patch.object(legacy.store, 'DATA_DIR', self.tmp), \
+             mock.patch.object(legacy.store, 'export_data_js'), \
+             mock.patch.object(legacy, '_doc_sync', return_value={'added': 0}), \
+             mock.patch.object(legacy.subprocess, 'run', return_value=fake_proc):
+            start_job(self.config, schemas.DownloadStartRequest(
+                url='https://x/page?accessToken=t&ekbCorpId=c', out_dir=str(self.dl)))
+            st = self.wait_terminal()
+        scan.assert_called_once()
+        self.assertEqual(st['state'], 'done', st)
+        self.assertEqual(st['downloaded'], 1)
+        self.assertEqual(st['import_state'], 'done', st)
+        self.assertEqual(st['import_message'], '导入 1 份成功')
+        self.assertIn('下载完成并已导入', st['message'])
+
     def test_start_validation_and_mutual_exclusion(self):
         from backend import schemas
         from backend.services.download import start_job, stop_job, is_running

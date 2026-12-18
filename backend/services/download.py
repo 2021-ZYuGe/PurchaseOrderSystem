@@ -743,6 +743,8 @@ def _run_job(params, reporter):
         return
 
     # ---------- 自动触发现有增量导入 ----------
+    # 必须先把 stage 置为 importing：legacy.start_sync() 用 is_downloading() 判断是否还在下载，
+    # 否则本任务 state 仍是 running，会把自己拦在「正在下载合同」上
     reporter.update(stage='importing',
                     stage_label=f"下载完成，正在导入 {result['downloaded']} 个新文件…",
                     indeterminate=False, percent=100, eta_seconds=0)
@@ -792,6 +794,13 @@ def get_status():
 def is_running():
     with JOB_LOCK:
         return _STATE.get('state') == 'running'
+
+
+def is_downloading():
+    """是否仍在下载阶段。下载任务完成文件下载后会把 stage 置为 importing 再自动导入，
+    导入阶段不算下载中，否则自动导入会被自己的下载任务拦住。"""
+    with JOB_LOCK:
+        return _STATE.get('state') == 'running' and _STATE.get('stage') != 'importing'
 
 
 def start_job(config, req):
