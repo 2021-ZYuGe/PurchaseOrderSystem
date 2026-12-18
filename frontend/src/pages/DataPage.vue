@@ -1,26 +1,43 @@
 <template>
   <div class="data-page">
-    <el-card class="block">
-      <template #header>数据概况</template>
-      <div class="stat-grid">
-        <div class="stat-card">
+    <div class="page-head">
+      <div>
+        <div class="page-title">数据更新</div>
+        <div class="page-sub">集中展示数据概况、合同来源目录与待导入合同；保存目录后立即生效并自动检查更新。</div>
+      </div>
+    </div>
+
+    <div class="sec-head"><span class="sec-title">数据概况</span></div>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <span class="st-ico blue"><el-icon><Box /></el-icon></span>
+        <div class="st-body">
+          <div class="stat-num">{{ stats.products }}<small>项</small></div>
           <div class="stat-label">产品库</div>
-          <div class="stat-num">{{ stats.products }}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">供应商</div>
-          <div class="stat-num">{{ stats.suppliers }}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">合同台账</div>
-          <div class="stat-num">{{ stats.contracts }}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">数据更新</div>
-          <div class="stat-num stat-date">{{ stats.updated || '—' }}</div>
         </div>
       </div>
-    </el-card>
+      <div class="stat-card">
+        <span class="st-ico violet"><el-icon><OfficeBuilding /></el-icon></span>
+        <div class="st-body">
+          <div class="stat-num">{{ stats.suppliers }}<small>家</small></div>
+          <div class="stat-label">供应商</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="st-ico green"><el-icon><Document /></el-icon></span>
+        <div class="st-body">
+          <div class="stat-num">{{ stats.contracts }}<small>份</small></div>
+          <div class="stat-label">合同台账</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="st-ico amber"><el-icon><Clock /></el-icon></span>
+        <div class="st-body">
+          <div class="stat-num stat-date">{{ stats.updated || '—' }}</div>
+          <div class="stat-label">数据更新</div>
+        </div>
+      </div>
+    </div>
 
     <el-card class="block">
       <template #header>合同来源目录</template>
@@ -118,7 +135,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Loading } from '@element-plus/icons-vue'
+import { Box, Clock, Document, Loading, OfficeBuilding } from '@element-plus/icons-vue'
 
 import {
   fetchContractSources,
@@ -329,34 +346,98 @@ onBeforeUnmount(() => {
 .data-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+}
+
+.sec-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: -4px 0 -4px;
+}
+
+.sec-title {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text-strong);
+  letter-spacing: 0.01em;
 }
 
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
 }
 
 .stat-card {
-  background: var(--surface-sunken);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 13px 14px;
+  background: #fff;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 12px 14px;
+  border-radius: 13px;
+  box-shadow: var(--shadow);
+}
+
+.st-ico {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  font-size: 18px;
+}
+
+.st-ico.blue {
+  background: var(--info-tint);
+  color: var(--brand);
+}
+
+.st-ico.violet {
+  background: var(--violet-tint);
+  color: var(--violet-strong);
+}
+
+.st-ico.green {
+  background: var(--success-tint);
+  color: var(--success);
+}
+
+.st-ico.amber {
+  background: var(--warning-tint);
+  color: var(--warning);
+}
+
+.st-body {
+  min-width: 0;
 }
 
 .stat-label {
   font-size: 12px;
   color: var(--text-muted);
-  margin-bottom: 4px;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .stat-num {
   font-size: 22px;
-  font-weight: 600;
-  color: var(--text);
+  font-weight: 700;
+  color: var(--text-strong);
   font-variant-numeric: tabular-nums;
-  line-height: 1.3;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.stat-num small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-left: 3px;
 }
 
 .stat-date {
@@ -365,16 +446,16 @@ onBeforeUnmount(() => {
 
 .hint {
   font-size: 12px;
-  color: var(--text-subtle);
+  color: var(--text-muted);
   line-height: 1.7;
 }
 
 .warn-text {
-  color: var(--warning);
+  color: var(--warning-strong);
 }
 
 .ok-text {
-  color: var(--success);
+  color: var(--success-strong);
 }
 
 .dir-editor {
@@ -393,6 +474,10 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 8px 10px;
+  background: #fbfcfe;
+  border: 1px solid var(--border-soft);
+  border-radius: 11px;
 }
 
 .dir-row .el-input {
@@ -400,12 +485,17 @@ onBeforeUnmount(() => {
 }
 
 .dir-tag {
-  font-size: 12px;
+  font-size: 11.5px;
+  font-weight: 600;
   white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--danger-tint);
+  border: 1px solid var(--danger-border);
 }
 
 .row-error {
-  color: var(--danger);
+  color: var(--danger-strong);
   font-size: 12px;
   line-height: 1.6;
   padding-left: 2px;
@@ -430,7 +520,7 @@ onBeforeUnmount(() => {
 .dir-title {
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: #4b5b70;
   margin-bottom: 4px;
 }
 
@@ -444,11 +534,11 @@ onBeforeUnmount(() => {
 }
 
 .warn-box {
-  background: var(--warning-tint);
-  border: 1px solid var(--warning-border);
-  border-radius: var(--radius-sm);
+  background: #fff9ee;
+  border: 1px solid #f4e2c2;
+  border-radius: 10px;
   padding: 10px 12px;
-  color: var(--warning-strong);
+  color: #6b4a12;
   font-size: 13px;
   line-height: 1.7;
   margin-bottom: 10px;
@@ -477,18 +567,25 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   margin: 10px 0;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--brand-tint);
-  color: var(--brand-strong);
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--info-tint);
+  border: 1px solid var(--info-border);
+  color: var(--info-strong);
   font-size: 13px;
 }
 
 .actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-top: 12px;
+  margin-top: 14px;
+}
+
+@media (max-width: 980px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 </style>

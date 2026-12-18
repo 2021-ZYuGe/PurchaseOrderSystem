@@ -1,5 +1,36 @@
 <template>
   <div class="expiry-page">
+    <div class="page-head">
+      <div>
+        <div class="page-title">合同到期</div>
+        <div class="page-sub">按合同正文「本合同期限…自…起至…止」里的到期日计算，剩余天数每天自动更新。早期合同没写期限的会归到「未登记」，可手工补录。</div>
+      </div>
+    </div>
+
+    <div class="tile-row">
+      <div class="stat-tile">
+        <span class="st-ico orange"><el-icon><Clock /></el-icon></span>
+        <div class="st-body">
+          <div class="st-num">{{ statCounts.d3 }}<small>家</small></div>
+          <div class="st-label">3 天内到期 · 需要优先处理</div>
+        </div>
+      </div>
+      <div class="stat-tile">
+        <span class="st-ico amber"><el-icon><Calendar /></el-icon></span>
+        <div class="st-body">
+          <div class="st-num">{{ statCounts.d30 }}<small>家</small></div>
+          <div class="st-label">30 天内到期 · 建议本月完成续签</div>
+        </div>
+      </div>
+      <div class="stat-tile">
+        <span class="st-ico red"><el-icon><Warning /></el-icon></span>
+        <div class="st-body">
+          <div class="st-num">{{ statCounts.expired }}<small>家</small></div>
+          <div class="st-label">已过期 · 单独汇总，不占用提醒列表</div>
+        </div>
+      </div>
+    </div>
+
     <el-card class="block">
       <template #header>
         <div class="exp-head">
@@ -8,9 +39,6 @@
         </div>
       </template>
 
-      <div class="exp-sub">
-        按合同正文「本合同期限…自…起至…止」里的到期日计算，剩余天数每天自动更新。早期合同没写期限的会归到「未登记」，可手工补录。
-      </div>
       <div class="exp-tools">
         <el-input v-model="search" placeholder="搜索供应商名称…" clearable class="search" />
         <span class="hint">早期合同没写期限的，点「登记」手工补上；登记后续签会自动顶掉旧日期。</span>
@@ -95,6 +123,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { Calendar, Clock, Warning } from '@element-plus/icons-vue'
 
 import { deleteTerm, saveTerm, type ExpiryItem } from '../api/client'
 import { useSystem } from '../composables/useSystem'
@@ -102,6 +131,15 @@ import { BUCKET_META, bucketOf, cnDate, daysLeft } from '../order/date'
 
 const route = useRoute()
 const { expiryData: data, loadExpiry } = useSystem()
+
+const statCounts = computed(() => {
+  const c = data.value?.counts || {}
+  return {
+    d3: c.d3 || 0,
+    d30: (c.d3 || 0) + (c.d7 || 0) + (c.d30 || 0),
+    expired: c.expired || 0,
+  }
+})
 
 const filter = ref('all')
 const search = ref(String(route.query.q || ''))
@@ -225,7 +263,80 @@ onMounted(() => {
 .expiry-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+}
+
+.tile-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.stat-tile {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.st-ico {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 11px;
+  font-size: 19px;
+}
+
+.st-ico.red {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+.st-ico.amber {
+  background: var(--warning-tint);
+  color: var(--warning);
+}
+
+.st-ico.orange {
+  background: #fff1e6;
+  color: #c2410c;
+}
+
+.st-body {
+  min-width: 0;
+}
+
+.st-num {
+  font-size: 23px;
+  font-weight: 700;
+  color: var(--text-strong);
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-num small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-left: 3px;
+}
+
+.st-label {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .exp-head {
@@ -241,19 +352,12 @@ onMounted(() => {
   font-weight: 400;
 }
 
-.exp-sub {
-  font-size: 12px;
-  color: var(--text-subtle);
-  line-height: 1.7;
-  margin-bottom: 10px;
-}
-
 .exp-tools {
   display: flex;
   gap: 12px;
   align-items: center;
   flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .search {
@@ -262,55 +366,67 @@ onMounted(() => {
 
 .hint {
   font-size: 12px;
-  color: var(--text-subtle);
+  color: var(--text-muted);
 }
 
+/* 分档 tab：预览的分段控件观感，保留九档筛选与数量胶囊 */
 .exp-tabs {
-  display: flex;
-  gap: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   flex-wrap: wrap;
   margin-bottom: 12px;
+  padding: 3px;
+  background: #eef2f7;
+  border: 1px solid #e3e9f1;
+  border-radius: 10px;
 }
 
-/* 分档 tab：加大点击区，数字做成胶囊；原来「全部 155」和「已过期 42」权重相同 */
 .exp-tab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: 18px;
-  padding: 6px 10px 6px 14px;
-  font-size: 13px;
+  height: 30px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #55657b;
+  white-space: nowrap;
   cursor: pointer;
-  color: var(--text);
+  transition: all 0.15s;
 }
 
 .exp-tab:hover {
-  border-color: var(--brand);
+  color: var(--text);
 }
 
 .exp-tab.active {
-  border-color: var(--brand);
-  background: var(--brand-tint);
-  color: var(--brand);
+  background: #fff;
+  color: var(--brand-strong);
   font-weight: 600;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
 }
 
 .exp-tab .n {
-  min-width: 22px;
-  padding: 1px 7px;
-  border-radius: 10px;
-  background: var(--surface-sunken);
-  color: var(--text-muted);
-  font-size: 12px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e9eef5;
+  color: #8a99ad;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 17px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .exp-tab.active .n {
-  background: var(--brand);
-  color: #fff;
+  background: var(--brand-tint);
+  color: var(--brand);
 }
 
 .sup {
@@ -320,21 +436,31 @@ onMounted(() => {
 .tag {
   display: inline-block;
   margin-left: 6px;
-  padding: 1px 7px;
-  border-radius: 9px;
+  padding: 1px 8px;
+  border-radius: 999px;
   font-size: 11px;
+  font-weight: 600;
 }
 
 .renew {
   margin-left: 8px;
+  padding: 2px 6px;
+  border-radius: 6px;
   color: var(--brand);
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 550;
   text-decoration: none;
+}
+
+.renew:hover {
+  background: var(--brand-tint);
+  color: var(--brand-strong);
 }
 
 .term-sub {
   font-size: 13px;
-  color: var(--text);
+  color: var(--text-strong);
+  font-weight: 550;
   margin-bottom: 12px;
   word-break: break-all;
 }
@@ -348,22 +474,31 @@ onMounted(() => {
 
 .term-row label {
   width: 130px;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--text-muted);
 }
 
 .term-msg {
-  color: var(--warning);
+  color: var(--warning-strong);
   font-size: 12px;
   line-height: 1.6;
 }
 
 .native-date {
-  padding: 6px 10px;
-  border: 1px solid var(--border);
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-2);
   border-radius: var(--radius-sm);
+  background: #fff;
   font-family: inherit;
   font-size: 13px;
+  color: var(--text);
+  outline: none;
+}
+
+.native-date:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
 .term-actions {
@@ -374,5 +509,11 @@ onMounted(() => {
 
 .term-actions > :first-child {
   margin-right: auto;
+}
+
+@media (max-width: 900px) {
+  .tile-row {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

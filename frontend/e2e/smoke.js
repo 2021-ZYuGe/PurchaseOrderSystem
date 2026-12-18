@@ -1,4 +1,4 @@
-// 冒烟：应用外壳、四项导航、可折叠侧栏、到期页与数据更新页基本可用
+// 冒烟：应用外壳、五项导航、可折叠侧栏、到期页与数据更新页基本可用
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
@@ -28,8 +28,8 @@ const ok = (cond, name, extra) => {
 
   const labels = await page.locator(".sb-item .label").allTextContents();
   ok(
-    labels.join("|") === "下单|主合同（新签/续签）|合同到期|数据更新",
-    "侧栏四项导航齐全",
+    labels.join("|") === "下单|主合同（新签/续签）|合同到期|合同下载|数据更新",
+    "侧栏五项导航齐全",
     labels.join("|"),
   );
 

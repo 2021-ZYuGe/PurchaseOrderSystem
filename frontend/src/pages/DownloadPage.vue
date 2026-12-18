@@ -1,5 +1,12 @@
 <template>
   <div class="download-page">
+    <div class="page-head">
+      <div>
+        <div class="page-title">合同下载</div>
+        <div class="page-sub">从易快报下载合同附件到本机保存目录，下载完成后自动导入合同台账；下载在后台运行，切页不会中断。</div>
+      </div>
+    </div>
+
     <el-alert
       v-if="loadError"
       type="error"
@@ -580,13 +587,13 @@ onBeforeUnmount(() => {
 .download-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   margin-bottom: 12px;
 }
 
@@ -596,26 +603,26 @@ onBeforeUnmount(() => {
 
 .field-label {
   font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
+  font-weight: 500;
+  color: #4b5b70;
 }
 
 .hint {
   font-size: 12px;
-  color: var(--text-subtle);
+  color: var(--text-muted);
   line-height: 1.7;
 }
 
 .warn-text {
-  color: var(--warning);
+  color: var(--warning-strong);
 }
 
 .ok-text {
-  color: var(--success);
+  color: var(--success-strong);
 }
 
 .danger-text {
-  color: var(--danger);
+  color: var(--danger-strong);
 }
 
 .dir-row {
@@ -631,7 +638,7 @@ onBeforeUnmount(() => {
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 20px;
+  gap: 4px 16px;
 }
 
 .form-grid .span-2 {
@@ -644,14 +651,14 @@ onBeforeUnmount(() => {
 
 .advanced {
   margin-top: 8px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
   border-bottom: none;
 }
 
 .actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
   margin-top: 14px;
 }
@@ -674,7 +681,7 @@ onBeforeUnmount(() => {
 
 .stage-label {
   font-size: 13px;
-  color: var(--text);
+  color: var(--text-strong);
   font-weight: 600;
 }
 
@@ -689,20 +696,26 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px 10px;
-  background: var(--surface-sunken);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  background: #f8fafd;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
 }
 
 .stat-cell span {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-muted);
 }
 
 .stat-cell b {
-  font-size: 15px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-strong);
   font-variant-numeric: tabular-nums;
+}
+
+.stat-cell b.danger-text {
+  color: var(--danger-strong);
 }
 
 .import-line {
@@ -710,21 +723,24 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   margin-top: 12px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--brand-tint);
-  color: var(--brand-strong);
+  padding: 9px 12px;
+  border: 1px solid var(--info-border);
+  border-radius: 10px;
+  background: #f3f7ff;
+  color: #28466f;
   font-size: 13px;
 }
 
 .import-line.ok-text {
-  background: var(--success-tint);
-  color: var(--success);
+  background: #f1faf4;
+  border-color: #cfe9d9;
+  color: #1d5534;
 }
 
 .import-line.warn-text {
-  background: var(--warning-tint);
-  color: var(--warning);
+  background: #fff9ee;
+  border-color: #f4e2c2;
+  color: #6b4a12;
 }
 
 .final-message {
@@ -739,28 +755,29 @@ onBeforeUnmount(() => {
   gap: 10px;
   flex-wrap: wrap;
   margin-top: 10px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--warning-tint);
-  border: 1px solid var(--warning-border);
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #fff9ee;
+  border: 1px solid #f4e2c2;
+  color: #6b4a12;
 }
 
 .result-block {
   margin-top: 16px;
   padding-top: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--border-soft);
 }
 
 .dir-title {
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: #4b5b70;
   margin-bottom: 4px;
 }
 
 .fail-title {
   margin-top: 10px;
-  color: var(--danger);
+  color: var(--danger-strong);
 }
 
 .result-summary {
@@ -783,10 +800,10 @@ onBeforeUnmount(() => {
   max-height: 380px;
   overflow: auto;
   padding: 10px 12px;
-  background: var(--brand-deep);
+  background: #0b1b2b;
   color: #cbd5e1;
-  border-radius: var(--radius-sm);
-  font-family: Consolas, 'Microsoft YaHei', monospace;
+  border-radius: 10px;
+  font-family: var(--mono);
   font-size: 12px;
   line-height: 1.65;
   white-space: pre-wrap;

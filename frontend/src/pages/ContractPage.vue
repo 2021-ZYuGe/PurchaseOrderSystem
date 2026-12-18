@@ -1,5 +1,12 @@
 <template>
   <div class="contract-page">
+    <div class="page-head">
+      <div>
+        <div class="page-title">主合同</div>
+        <div class="page-sub">续签自动带入档案信息，首次签约填完自动存入档案；生成前请核对公司名、账号、开户行、税率、金额与日期。</div>
+      </div>
+    </div>
+
     <div class="context-bar contract-context">
       <div class="ctx-main">
         <span class="ctx-label">当前</span>
@@ -11,7 +18,32 @@
       </div>
     </div>
 
-    <el-card class="block">
+    <section class="steps-card" aria-label="填写步骤与必填进度">
+      <div class="steps-row">
+        <template v-for="(s, i) in steps" :key="s.key">
+          <button
+            type="button"
+            class="stp-item"
+            :class="{ done: s.done, current: s.current }"
+            @click="goStep(s.target)"
+          >
+            <span class="stp-dot">{{ s.done ? '✓' : i + 1 }}</span>
+            <span class="stp-label">{{ s.label }}</span>
+          </button>
+          <span v-if="i < steps.length - 1" class="stp-line" :class="{ done: s.done }" />
+        </template>
+      </div>
+      <div class="prog-row">
+        <span class="prog-text">必填项已完成 <b>{{ reqDone }}/{{ reqTotal }}</b></span>
+        <span class="prog-bar"><span class="prog-fill" :class="{ full: reqTotal > 0 && reqDone === reqTotal }" :style="{ width: reqPct + '%' }" /></span>
+        <span v-if="reqMissing.length" class="prog-missing">
+          还差：{{ reqMissing.slice(0, 4).join('、') }}{{ reqMissing.length > 4 ? ' 等 ' + reqMissing.length + ' 项' : '' }}
+        </span>
+        <button v-if="reqMissing.length" type="button" class="link-btn" @click="locateNextMissing">定位下一缺项</button>
+      </div>
+    </section>
+
+    <el-card id="c-mode" class="block">
       <template #header><span class="step">{{ 1 }}</span>这次是哪种情况</template>
       <div class="mode-row">
         <div class="mode-opt" :class="{ active: mode === 'renew' }" @click="chooseMode('renew')">
@@ -25,7 +57,7 @@
       </div>
     </el-card>
 
-    <el-card v-if="mode === 'renew'" class="block">
+    <el-card v-if="mode === 'renew'" id="c-sup" class="block">
       <template #header><span class="step">{{ 2 }}</span>选供应商</template>
       <div class="field">
         <label>输入公司名搜索（支持模糊匹配）</label>
@@ -48,7 +80,7 @@
       </el-alert>
     </el-card>
 
-    <el-card class="block">
+    <el-card id="c-type" class="block">
       <template #header><span class="step">{{ stepType }}</span>合同类型</template>
       <div class="mode-row">
         <div class="mode-opt" :class="{ active: type === 'batch' }" @click="chooseType('batch')">
@@ -67,7 +99,7 @@
       <div class="hint req-hint">{{ REQ_HINT[type] }}</div>
     </el-card>
 
-    <el-card class="block">
+    <el-card id="c-b" class="block">
       <template #header><span class="step">{{ stepB }}</span>乙方（供应商）信息</template>
       <div class="grid">
         <div class="field full">
@@ -116,7 +148,7 @@
       </div>
     </el-card>
 
-    <el-card class="block">
+    <el-card id="c-a" class="block">
       <template #header><span class="step">{{ stepA }}</span>甲方（我方）信息<span class="sub">　已预填默认信息，改动会自动记住</span></template>
       <div class="grid">
         <div class="field full">
@@ -148,7 +180,7 @@
       </div>
     </el-card>
 
-    <el-card class="block">
+    <el-card id="c-terms" class="block">
       <template #header><span class="step">{{ stepTerms }}</span>签约与商务条款</template>
       <div class="grid">
         <div class="field">
@@ -223,7 +255,7 @@
       </div>
     </el-card>
 
-    <el-card class="block">
+    <el-card id="c-result" class="block">
       <el-alert v-if="msg.text" :type="msg.cls === 'ok' ? 'success' : 'error'" :closable="false" :title="msg.text" show-icon />
       <ul v-if="msg.todo.length" class="todo">
         <li v-for="(t, i) in msg.todo" :key="i">{{ t.slice(0, 80) }}</li>
@@ -328,6 +360,53 @@ const stepType = computed(() => (mode.value === 'renew' ? 3 : 2))
 const stepB = computed(() => (mode.value === 'renew' ? 4 : 3))
 const stepA = computed(() => stepB.value + 1)
 const stepTerms = computed(() => stepB.value + 2)
+
+// 步骤条与必填进度：纯展示层，复用现有 REQUIRED 规则与 focusFirstMissing
+const steps = computed(() => {
+  const req = REQUIRED[type.value] || []
+  const bReq = req.filter(([k]) => k.startsWith('b_'))
+  const formReq = req.filter(([k]) => !k.startsWith('b_'))
+  const bDone = bReq.length > 0 && bReq.every(([k]) => fieldValue(k).trim() !== '')
+  const formDone = formReq.length > 0 && formReq.every(([k]) => fieldValue(k).trim() !== '')
+  const list: { key: string; label: string; target: string; done: boolean }[] = [
+    { key: 'mode', label: '签约情况', target: 'c-mode', done: !!mode.value },
+  ]
+  if (mode.value === 'renew') list.push({ key: 'sup', label: '选供应商', target: 'c-sup', done: !!picked.value })
+  list.push(
+    { key: 'type', label: '合同类型', target: 'c-type', done: !!type.value },
+    { key: 'b', label: '乙方信息', target: 'c-b', done: bDone },
+    { key: 'a', label: '甲方信息', target: 'c-a', done: !!a.name.trim() },
+    { key: 'terms', label: '签约与商务条款', target: 'c-terms', done: formDone },
+    { key: 'result', label: '生成合同', target: 'c-result', done: msg.cls === 'ok' },
+  )
+  const currentIdx = list.findIndex((s) => !s.done)
+  return list.map((s, i) => ({ ...s, current: i === currentIdx }))
+})
+
+const reqStats = computed(() => {
+  const req = REQUIRED[type.value] || []
+  const missing = req.filter(([k]) => fieldValue(k).trim() === '')
+  return {
+    total: req.length,
+    done: req.length - missing.length,
+    missing: missing.map(([, label]) => label),
+    missingItems: missing,
+  }
+})
+const reqTotal = computed(() => reqStats.value.total)
+const reqDone = computed(() => reqStats.value.done)
+const reqPct = computed(() => (reqStats.value.total ? Math.round((reqStats.value.done / reqStats.value.total) * 100) : 0))
+const reqMissing = computed(() => reqStats.value.missing)
+
+function goStep(id: string) {
+  const el = document.getElementById(id)
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function locateNextMissing() {
+  const first = reqStats.value.missingItems[0]
+  if (first) focusFirstMissing(first[0], first[1])
+}
 
 const TYPE_LABEL: Record<Type, string> = {
   batch: '一次性发货（批采）',
@@ -674,11 +753,174 @@ onMounted(async () => {
 .contract-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .contract-page .block {
-  scroll-margin-top: calc(var(--context-bar-h) + 12px);
+  scroll-margin-top: 186px;
+}
+
+/* 步骤条 + 必填进度（预览 .steps-card） */
+.steps-card {
+  position: sticky;
+  top: calc(var(--context-bar-h) + 10px);
+  z-index: 19;
+  padding: 14px 18px 13px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 26px -20px rgba(15, 23, 42, 0.3);
+}
+
+.steps-row {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.stp-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  padding: 3px 2px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stp-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 1.5px solid #e1e8f0;
+  border-radius: 50%;
+  background: #f1f4f8;
+  color: #7a8ba1;
+  font-size: 11.5px;
+  font-weight: 650;
+  transition: all 0.15s;
+}
+
+.stp-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #66788e;
+}
+
+.stp-item:hover .stp-label {
+  color: var(--brand);
+}
+
+.stp-item.done .stp-dot {
+  border-color: #b7cffa;
+  background: var(--brand-tint);
+  color: var(--brand);
+}
+
+.stp-item.done .stp-label {
+  color: #3b4b60;
+}
+
+.stp-item.current .stp-dot {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+}
+
+.stp-item.current .stp-label {
+  color: var(--brand-strong);
+  font-weight: 650;
+}
+
+.stp-line {
+  flex: 1;
+  min-width: 14px;
+  height: 1.5px;
+  margin: 0 8px;
+  border-radius: 2px;
+  background: #e3e9f1;
+}
+
+.stp-line.done {
+  background: #b7cffa;
+}
+
+.prog-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-soft);
+  flex-wrap: wrap;
+}
+
+.prog-text {
+  font-size: 12.5px;
+  color: #4b5b70;
+}
+
+.prog-text b {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.prog-bar {
+  width: 150px;
+  height: 6px;
+  flex: none;
+  border-radius: 99px;
+  background: #e9eef5;
+  overflow: hidden;
+}
+
+.prog-fill {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #60a5fa, #2563eb);
+  transition: width 0.25s;
+}
+
+.prog-fill.full {
+  background: linear-gradient(90deg, #34d399, #16a34a);
+}
+
+.prog-missing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #8a6a2b;
+}
+
+.link-btn {
+  margin-left: auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--brand);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.link-btn:hover {
+  color: var(--brand-strong);
+  text-decoration: underline;
 }
 
 .step {
@@ -689,9 +931,12 @@ onMounted(async () => {
   height: 22px;
   margin-right: 8px;
   border-radius: 50%;
-  background: var(--brand);
-  color: #fff;
-  font-size: 12px;
+  background: var(--brand-tint);
+  color: var(--brand);
+  font-size: 11.5px;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18);
+  vertical-align: middle;
 }
 
 .sub {
@@ -702,85 +947,97 @@ onMounted(async () => {
 
 .mode-row {
   display: flex;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-/* 单选卡片：左侧圆点 + 选中描边，和下单页的 el-radio-button 读起来是同一套语言 */
+/* 单选卡片：左侧圆点 + 选中描边，和下单页的分段控件读起来是同一套语言 */
 .mode-opt {
   position: relative;
   flex: 1;
   min-width: 260px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 14px 18px 14px 46px;
+  border: 1.5px solid var(--border);
+  border-radius: 13px;
+  background: #fff;
+  padding: 14px 16px 14px 46px;
   cursor: pointer;
-  transition: border-color 0.15s, background-color 0.15s;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
 }
 
 .mode-opt::before {
   content: '';
   position: absolute;
-  left: 18px;
-  top: 18px;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--text-subtle);
+  left: 17px;
+  top: 17px;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1.5px solid #c4d0df;
   border-radius: 50%;
-  background: var(--surface);
+  background: #fff;
 }
 
 .mode-opt:hover {
-  border-color: var(--brand);
+  border-color: #b9cdf3;
+  background: #fafcff;
 }
 
 .mode-opt.active {
   border-color: var(--brand);
-  background: var(--brand-tint);
+  background: #f5f9ff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
 .mode-opt.active::before {
   border-color: var(--brand);
   background: var(--brand);
   /* 选中用内环表示，不加粗 border：原来 border-width 4px 会把圆点撑大一圈，顶到文字上 */
-  box-shadow: inset 0 0 0 3px var(--surface);
+  box-shadow: inset 0 0 0 3px #fff;
 }
 
 .mode-opt .mt {
-  font-weight: 600;
-  font-size: 15px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  font-weight: 650;
+  font-size: 14px;
+  color: var(--text-strong);
   margin-bottom: 4px;
 }
 
 .mode-opt .md {
   font-size: 12px;
-  color: var(--text-subtle);
-  line-height: 1.5;
+  color: var(--text-muted);
+  line-height: 1.55;
 }
 
 .tag-new {
-  background: var(--danger);
-  color: #fff;
+  background: var(--danger-tint);
+  color: var(--danger-strong);
+  border: 1px solid var(--danger-border);
   font-size: 11px;
-  padding: 1px 7px;
-  border-radius: 9px;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
   margin-left: 6px;
 }
 
 .tag-old {
-  background: var(--success);
-  color: #fff;
+  background: var(--success-tint);
+  color: var(--success-strong);
+  border: 1px solid var(--success-border);
   font-size: 11px;
-  padding: 1px 7px;
-  border-radius: 9px;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
   margin-left: 6px;
 }
 
-/* 表单：label 左 / 输入框 右两列对齐；原来 label 堆在输入框上方，字段高度参差 */
+/* 表单：label 在上、输入框在下（预览 .field 观感） */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 12px 24px;
+  gap: 13px 16px;
 }
 
 .grid .full {
@@ -788,25 +1045,30 @@ onMounted(async () => {
 }
 
 .field {
-  display: grid;
-  grid-template-columns: 132px 1fr;
-  align-items: center;
-  gap: 4px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
 }
 
 .field.full {
-  max-width: 720px;
+  max-width: none;
 }
 
 .field label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 18px;
   font-size: 12px;
-  color: var(--text-muted);
-  text-align: right;
+  font-weight: 500;
+  color: #4b5b70;
+  text-align: left;
 }
 
 .field .el-checkbox,
 .field .hint {
-  grid-column: 2;
   margin-top: 0;
 }
 
@@ -825,70 +1087,67 @@ onMounted(async () => {
 
 .hint {
   font-size: 12px;
-  color: var(--text-subtle);
-  margin-top: 6px;
+  color: var(--text-muted);
+  margin-top: 4px;
   line-height: 1.6;
 }
 
 .req-hint {
-  color: var(--warning);
+  color: var(--warning-strong);
   margin-top: 10px;
 }
 
 .sec-title {
   grid-column: 1 / -1;
-  font-size: 13px;
-  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4b5b70;
   border-top: 1px dashed var(--border);
   padding-top: 12px;
-  margin: 6px 0;
+  margin: 6px 0 0;
 }
 
+/* 付款方式：与下单页同一套分段控件观感 */
 .pay-modes {
-  display: flex;
-  gap: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   flex-wrap: wrap;
-  margin: 6px 0;
+  margin: 8px 0 6px;
+  padding: 3px;
+  background: #eff3f8;
+  border: 1px solid #e4eaf2;
+  border-radius: 10px;
 }
 
 .pay-mode {
   position: relative;
-  padding: 8px 14px 8px 38px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 8px;
   font-size: 13px;
+  font-weight: 500;
+  color: #4b5b70;
+  white-space: nowrap;
   cursor: pointer;
-  color: var(--text);
+  transition: all 0.15s;
 }
 
 .pay-mode::before {
-  content: '';
-  position: absolute;
-  left: 13px;
-  top: 50%;
-  width: 14px;
-  height: 14px;
-  margin-top: -7px;
-  border: 1px solid var(--text-subtle);
-  border-radius: 50%;
-  background: var(--surface);
+  display: none;
 }
 
 .pay-mode:hover {
-  border-color: var(--brand);
+  color: var(--text);
 }
 
 .pay-mode.active {
-  border-color: var(--brand);
-  background: var(--brand-tint);
-  color: var(--brand);
-  font-weight: 600;
-}
-
-.pay-mode.active::before {
-  border-color: var(--brand);
   background: var(--brand);
-  box-shadow: inset 0 0 0 3px var(--surface);
+  color: #fff;
+  font-weight: 550;
+  box-shadow: 0 2px 6px -1px rgba(37, 99, 235, 0.42);
 }
 
 .pay-mode.disabled {
@@ -898,7 +1157,7 @@ onMounted(async () => {
 
 .actions {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   justify-content: flex-end;
   margin-top: 16px;
   flex-wrap: wrap;
@@ -906,7 +1165,7 @@ onMounted(async () => {
 
 .todo {
   margin: 8px 0 0 18px;
-  color: var(--warning);
+  color: var(--warning-strong);
   font-size: 13px;
 }
 

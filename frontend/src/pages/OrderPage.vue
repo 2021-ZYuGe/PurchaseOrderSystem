@@ -1,13 +1,20 @@
 <template>
   <div class="order-page">
+    <div class="page-head">
+      <div>
+        <div class="page-title">下单</div>
+        <div class="page-sub">选择供应商后自动带入历史合同与可确认价格；核对产品明细、付款方式与甲方信息后，导出《产品订购清单》。</div>
+      </div>
+    </div>
+
     <div v-if="supplierName" class="context-bar order-context">
       <div class="ctx-main">
-        <span class="ctx-label">当前供应商</span>
+        <span class="ctx-avatar">{{ (supplier?.name || supplierName).slice(0, 1) }}</span>
         <b class="ctx-name">{{ supplier?.name || supplierName }}</b>
         <span class="ctx-sep">·</span>
-        <span>已选 {{ items.length }} 个产品</span>
+        <span class="ctx-meta">已选 {{ items.length }} 个产品</span>
         <span class="ctx-sep">·</span>
-        <span>总金额 <b class="ctx-total">¥{{ fmt(total) }}</b></span>
+        <span class="ctx-meta">总金额 <b class="ctx-total">¥{{ fmt(total) }}</b></span>
       </div>
       <button type="button" class="ctx-link" @click="scrollToSummary">查看汇总与导出</button>
     </div>
@@ -15,13 +22,14 @@
     <el-card v-if="bannerText" class="block expiry-card" :class="{ 'expiry-card-urgent': bannerUrgent }">
       <div class="expiry-head">
         <div class="expiry-head-text">
-          <div class="expiry-title"><el-icon><Warning /></el-icon>合同到期提醒</div>
+          <div class="expiry-title"><span class="expiry-ico"><el-icon><Warning /></el-icon></span>合同到期提醒</div>
           <div class="expiry-summary">{{ bannerText }}</div>
         </div>
         <el-button @click="goExpiry()">查看全部</el-button>
       </div>
       <div v-if="upcomingSuppliers.length" class="expiry-list">
         <div v-for="it in upcomingSuppliers" :key="it.供应商" class="expiry-item">
+          <span class="expiry-dot" :style="{ background: bucketColor(it) }" />
           <span class="expiry-name">{{ it.供应商 }}</span>
           <span class="expiry-date">{{ cnDate(it.到期日) }}</span>
           <span class="expiry-days" :style="{ color: bucketColor(it) }">{{ dayText(it) }}</span>
@@ -915,7 +923,7 @@ onMounted(async () => {
 .order-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .order-page .block {
@@ -930,9 +938,12 @@ onMounted(async () => {
   height: 22px;
   margin-right: 8px;
   border-radius: 50%;
-  background: var(--brand);
-  color: #fff;
-  font-size: 12px;
+  background: var(--brand-tint);
+  color: var(--brand);
+  font-size: 11.5px;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, 0.18);
+  vertical-align: middle;
 }
 
 .row {
@@ -955,7 +966,7 @@ onMounted(async () => {
 }
 
 .hint {
-  color: var(--text-subtle);
+  color: var(--text-muted);
   font-size: 12px;
 }
 
@@ -966,32 +977,46 @@ onMounted(async () => {
 
 .picked {
   background: var(--brand-tint);
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--info-border);
+  padding: 9px 12px;
+  border-radius: 11px;
   min-width: 220px;
+}
+
+.picked b {
+  color: var(--text-strong);
 }
 
 .tag {
   margin-left: 8px;
   padding: 1px 8px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--surface);
-  color: var(--brand);
-  font-size: 12px;
+  border: 1px solid var(--info-border);
+  color: var(--brand-600);
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
 .checks {
-  margin-top: 12px;
+  margin-top: 14px;
   padding: 10px 14px;
-  border: 1px solid var(--brand);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 12.5px;
+  color: #3b4b60;
   line-height: 1.8;
 }
 .checks.invalid {
-  border-color: var(--danger);
-  color: var(--danger);
+  border-color: #f1c9c9;
+  background: #fef7f7;
+  color: var(--danger-strong);
 }
-summary { cursor: pointer; }
+.checks.invalid summary {
+  color: var(--danger-strong);
+}
+summary { cursor: pointer; font-weight: 600; color: var(--text-strong); }
 :global(.order-products .el-select-dropdown__item) {
   height: auto;
   padding-block: 6px;
@@ -1020,9 +1045,10 @@ summary { cursor: pointer; }
   width: 64px;
   height: 64px;
   object-fit: cover;
-  border-radius: var(--radius-sm);
+  border-radius: 9px;
   cursor: zoom-in;
   background: var(--surface-sunken);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.05);
 }
 
 .noimg {
@@ -1051,27 +1077,75 @@ summary { cursor: pointer; }
 }
 
 .amt {
-  font-weight: 600;
+  font-weight: 650;
+  color: var(--text-strong);
   font-variant-numeric: tabular-nums;
 }
 
+/* 付款方式：保留 el-radio-button 语义与 .pay-modes 类名，外观做成预览的分段控件 */
 .pay-modes {
-  margin: 8px 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 10px 0 12px;
+  padding: 3px;
+  background: #eff3f8;
+  border: 1px solid #e4eaf2;
+  border-radius: 10px;
+}
+
+.pay-modes :deep(.el-radio-button) {
+  display: inline-flex;
+}
+
+.pay-modes :deep(.el-radio-button__inner) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: #4b5b70;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s;
+}
+
+.pay-modes :deep(.el-radio-button__inner:hover) {
+  color: var(--text);
+}
+
+.pay-modes :deep(.el-radio-button__original-radio:checked + .el-radio-button__inner) {
+  background: var(--brand);
+  color: #fff;
+  font-weight: 550;
+  box-shadow: 0 2px 6px -1px rgba(37, 99, 235, 0.42);
+}
+
+.pay-modes :deep(.el-radio-button.is-disabled .el-radio-button__inner) {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .total-line {
   margin: 4px 0;
+  color: var(--text-muted);
 }
 
 .total {
   font-size: 20px;
-  color: var(--brand);
+  font-weight: 700;
+  color: var(--text-strong);
   font-variant-numeric: tabular-nums;
 }
 
 .pay-detail {
   color: var(--text-muted);
-  margin-bottom: 8px;
+  font-size: 13px;
+  margin-bottom: 10px;
 }
 
 .party-select {
@@ -1084,15 +1158,19 @@ summary { cursor: pointer; }
 
 .actions {
   margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-/* 合同到期提醒卡片（替代原来顶部的单行红色横幅） */
+/* 合同到期提醒卡片：预览的提醒卡观感 */
 .expiry-card {
-  border-left: 4px solid var(--warning);
+  border-color: var(--border);
 }
 
 .expiry-card-urgent {
-  border-left-color: var(--danger);
+  border-color: #f3d3c8;
 }
 
 .expiry-head {
@@ -1106,19 +1184,36 @@ summary { cursor: pointer; }
 .expiry-title {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
-  margin-bottom: 4px;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text-strong);
+  margin-bottom: 5px;
 }
 
-.expiry-card-urgent .expiry-title {
+.expiry-ico {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--warning-tint);
+  color: var(--warning);
+  font-size: 15px;
+  flex: none;
+}
+
+.expiry-card-urgent .expiry-ico {
+  background: var(--danger-tint);
   color: var(--danger);
 }
 
+.expiry-card-urgent .expiry-title {
+  color: var(--text-strong);
+}
+
 .expiry-summary {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--text-muted);
   line-height: 1.6;
 }
@@ -1126,24 +1221,38 @@ summary { cursor: pointer; }
 .expiry-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 4px 24px;
-  margin-top: 10px;
-  padding-top: 10px;
+  gap: 2px 24px;
+  margin-top: 14px;
+  padding-top: 12px;
   border-top: 1px dashed var(--border);
 }
 
 .expiry-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
+  padding: 7px 4px;
+  border-radius: 8px;
   font-size: 13px;
-  line-height: 1.8;
   min-width: 0;
+}
+
+.expiry-item:hover {
+  background: #f8fafd;
+}
+
+.expiry-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
 }
 
 .expiry-name {
   flex: 1;
   min-width: 0;
+  font-weight: 550;
+  color: var(--text-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1151,28 +1260,35 @@ summary { cursor: pointer; }
 
 .expiry-date {
   color: var(--text-muted);
+  font-size: 12.5px;
   white-space: nowrap;
 }
 
 .expiry-days {
   white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .contract-card.tone-red {
   background: var(--danger-tint);
+  border-color: var(--danger-border);
 }
 
 .contract-card.tone-green {
   background: var(--success-tint);
+  border-color: var(--success-border);
 }
 
 .contract-card.tone-amber {
   background: var(--warning-tint);
+  border-color: var(--warning-border);
 }
 
 .contract-card.tone-blue {
-  background: var(--brand-tint);
+  background: var(--info-tint);
+  border-color: var(--info-border);
 }
 
 mark {
@@ -1182,6 +1298,7 @@ mark {
 
 .cb-title {
   font-weight: 600;
+  color: var(--text-strong);
   margin-bottom: 6px;
 }
 
@@ -1197,10 +1314,11 @@ mark {
 .cb-tag {
   margin-left: 6px;
   padding: 1px 8px;
-  border-radius: 9px;
+  border-radius: 999px;
   background: var(--surface);
-  color: var(--brand);
+  color: var(--brand-600);
   font-size: 11px;
+  font-weight: 600;
 }
 
 .cb-tag.warn {
@@ -1209,6 +1327,6 @@ mark {
 }
 
 .warn-text {
-  color: var(--warning);
+  color: var(--warning-strong);
 }
 </style>
