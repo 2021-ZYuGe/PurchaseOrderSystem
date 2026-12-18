@@ -64,3 +64,12 @@ Thumbs.db
 # ---- SQLite 运行时文件 ----
 data/*.db-shm
 data/*.db-wal
+
+# ---- 公开仓库脱敏（2026-12-15）：业务数据与内部资料只留本机，不进版本库 ----
+data/
+templates/
+.workbuddy/
+docs/教程/
+backend/tests/baseline_contracts.json
+backend/tests/baseline_expiry.json
+backend/tests/fixtures/
