@@ -184,17 +184,64 @@
 
     <el-card v-if="items.length" class="block">
       <template #header><span class="step">4</span>付款方式</template>
-      <div class="row">
-        <label>预付款起订金额</label>
-        <el-input-number v-model="threshold" :min="0" :step="1000" controls-position="right" @change="onThreshold" />
-        <span class="hint">存本机浏览器，不跟数据走</span>
+      <div class="pay-row">
+        <el-radio-group id="orderPayment" tabindex="-1" v-model="pay" class="pay-modes">
+          <el-radio-button value="full">全额付款</el-radio-button>
+          <el-radio-button value="p30" :disabled="belowThreshold">30% 预付</el-radio-button>
+          <el-radio-button value="p50" :disabled="belowThreshold">50% 预付</el-radio-button>
+        </el-radio-group>
+        <el-popover placement="bottom-end" :width="352" trigger="click" popper-class="pay-set-pop">
+          <template #reference>
+            <el-button class="pay-set-btn" text>
+              <el-icon><Setting /></el-icon>付款设置
+            </el-button>
+          </template>
+          <div class="pop-set">
+            <div class="pop-set-title">预付款门槛</div>
+            <div class="pop-set-row">
+              <label class="pop-set-label">预付款起订金额</label>
+              <el-input-number v-model="threshold" :min="0" :step="1000" controls-position="right" @change="onThreshold" />
+            </div>
+            <div class="set-note">存本机浏览器，不跟数据走。订单满 ¥{{ fmt(threshold) }} 时可选择 30% 或 50% 预付；未满门槛时仅支持全额付款，原因会直接展示在付款方式下方。</div>
+            <div class="pop-set-title">金额精度（按分核算）</div>
+            <table class="rounding-table">
+              <tr><td>订单总金额</td><td>¥{{ fmt(sample50.total) }}</td></tr>
+              <tr><td>预付款 50%</td><td>¥{{ fmt(sample50.advance) }}</td></tr>
+              <tr><td>尾款（总金额 − 预付款）</td><td>¥{{ fmt(sample50.balance) }}</td></tr>
+              <tr><td>合计</td><td>¥{{ fmt(sample50.total) }}</td></tr>
+            </table>
+            <div class="set-note">预付款按约定比例四舍五入到分，尾款由总金额减去预付款；页面、汇总与 Word 共用同一份结果，避免两笔款都显示为 ¥{{ fmt(sample50.total / 2) }}。</div>
+          </div>
+        </el-popover>
       </div>
-      <el-radio-group id="orderPayment" tabindex="-1" v-model="pay" class="pay-modes">
-        <el-radio-button value="full">全额付款</el-radio-button>
-        <el-radio-button value="p30" :disabled="belowThreshold">30% 预付 + 70% 尾款</el-radio-button>
-        <el-radio-button value="p50" :disabled="belowThreshold">50% 预付 + 50% 尾款</el-radio-button>
-      </el-radio-group>
-      <el-alert v-if="payNote" :type="belowThreshold ? 'warning' : 'info'" :closable="false" :title="payNote" show-icon />
+      <div class="pay-dyn">
+        <div v-if="effectivePay === 'full'" class="pay-full">
+          <el-icon><CircleCheck /></el-icon>
+          <span>全额付款</span>
+          <span>导出后一次性结清 <b>¥{{ fmt(payBreakdown.total) }}</b></span>
+        </div>
+        <div v-else class="pay-breakdown">
+          <div class="pb-grid">
+            <div class="pb-cell prepay">
+              <div class="pb-k"><i></i>预付款 {{ payRate }}%</div>
+              <div class="pb-v">¥{{ fmt(payBreakdown.advance) }}</div>
+            </div>
+            <div class="pb-cell tail">
+              <div class="pb-k"><i></i>尾款</div>
+              <div class="pb-v">¥{{ fmt(payBreakdown.balance) }}</div>
+            </div>
+            <div class="pb-cell all">
+              <div class="pb-k"><i></i>订单总额</div>
+              <div class="pb-v">¥{{ fmt(payBreakdown.total) }}</div>
+            </div>
+          </div>
+          <div class="pb-note">
+            <el-icon><InfoFilled /></el-icon>
+            <span>按分核算：预付款按约定比例四舍五入到分，尾款 = 订单总额 − 预付款；页面、汇总与 Word 共用同一结果。</span>
+          </div>
+        </div>
+      </div>
+      <el-alert v-if="payNote" :type="belowThreshold ? 'warning' : 'info'" :closable="false" :title="payNote" show-icon class="pay-note" />
     </el-card>
 
     <el-card v-if="items.length" id="orderSummaryCard" class="block">
@@ -252,7 +299,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Close, Phone, Switch, Warning } from '@element-plus/icons-vue'
+import { CircleCheck, Close, InfoFilled, Phone, Setting, Switch, Warning } from '@element-plus/icons-vue'
 
 import {
   fetchProductCount,
@@ -694,6 +741,19 @@ const payDetail = computed(() => {
   const rate = pay.value === 'p30' ? 30 : 50
   return `付款方案：预付款 ¥${fmt(split.advance)}（${rate}%），尾款 ¥${fmt(split.balance)}（${100 - rate}%）`
 })
+// 付款方式分区展示（与预览一致）：全额提示或 预付款/尾款/订单总额 拆分
+const effectivePay = computed<'full' | 'p30' | 'p50'>(() =>
+  belowThreshold.value || !pay.value || pay.value === 'full' ? 'full' : pay.value,
+)
+const payRate = computed(() => (effectivePay.value === 'p30' ? 30 : 50))
+const payBreakdown = computed(() => settlement.value || { advance: 0, balance: 0, total: total.value })
+const sample50 = computed(() => {
+  try {
+    return payment(totalCents.value, 'p50')
+  } catch {
+    return { advance: 0, balance: 0, total: 0 }
+  }
+})
 
 type Check = { level: '错误' | '提醒' | '信息'; text: string; target?: string }
 const checks = computed(() => {
@@ -1083,15 +1143,209 @@ summary { cursor: pointer; font-weight: 600; color: var(--text-strong); }
 }
 
 /* 付款方式：保留 el-radio-button 语义与 .pay-modes 类名，外观做成预览的分段控件 */
+.pay-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
 .pay-modes {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  margin: 10px 0 12px;
+  margin: 0;
   padding: 3px;
   background: #eff3f8;
   border: 1px solid #e4eaf2;
   border-radius: 10px;
+}
+
+.pay-set-btn {
+  margin-left: auto;
+  padding: 0 10px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.pay-set-btn:hover {
+  background: #eef2f7;
+  color: var(--text);
+}
+
+.pay-dyn {
+  margin-top: 13px;
+}
+
+.pay-full {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: #f7fafd;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  font-size: 13px;
+  color: #33455c;
+}
+
+.pay-full .el-icon {
+  color: var(--success);
+  font-size: 16px;
+  flex: none;
+}
+
+.pay-full span {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.pay-full b {
+  margin-left: 4px;
+  color: var(--text-strong);
+  font-size: 13.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-breakdown {
+  padding: 11px 14px;
+  background: #f8fafd;
+  border: 1px solid var(--border-soft);
+  border-radius: 11px;
+}
+
+.pb-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.pb-cell {
+  min-width: 0;
+}
+
+.pb-k {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.pb-k i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.pb-v {
+  margin-top: 2px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-strong);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-cell.prepay .pb-k i {
+  background: #f59e0b;
+}
+
+.pb-cell.tail .pb-k i {
+  background: #60a5fa;
+}
+
+.pb-cell.all .pb-k i {
+  background: #1e3a5f;
+}
+
+.pb-cell.all .pb-v {
+  color: var(--brand-strong);
+}
+
+.pb-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #e1e8f1;
+  font-size: 11.5px;
+  color: #7f8fa4;
+  line-height: 1.55;
+}
+
+.pb-note .el-icon {
+  color: #93a1b3;
+  flex: none;
+}
+
+.pay-note {
+  margin-top: 10px;
+}
+
+.pop-set-title {
+  margin: 2px 0 5px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #4b5b70;
+  letter-spacing: 0.03em;
+}
+
+.pop-set-title:not(:first-child) {
+  margin-top: 11px;
+}
+
+.pop-set-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pop-set-label {
+  font-size: 12px;
+  color: #4b5b70;
+}
+
+.set-note {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #8a99ad;
+  line-height: 1.55;
+}
+
+.rounding-table {
+  width: 100%;
+  margin-top: 4px;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.rounding-table td {
+  padding: 4px 6px;
+  border-bottom: 1px dashed #eef1f5;
+  color: #4b5b70;
+}
+
+.rounding-table td:last-child {
+  text-align: right;
+  font-weight: 600;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.rounding-table tr:last-child td {
+  border-bottom: none;
+  border-top: 1px solid var(--border-soft);
+  padding-top: 6px;
 }
 
 .pay-modes :deep(.el-radio-button) {

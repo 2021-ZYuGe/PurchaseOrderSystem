@@ -437,3 +437,11 @@ body {
 .ctx-link:hover {
   background: var(--brand-600);
 }
+
+/* 付款设置浮层（预览 .pop-set 观感） */
+.pay-set-pop.el-popover {
+  padding: 14px 15px 13px;
+  border-radius: 13px;
+  border-color: var(--border);
+  box-shadow: var(--shadow-pop);
+}
