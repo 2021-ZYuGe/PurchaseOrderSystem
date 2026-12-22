@@ -49,6 +49,7 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   AlarmClock,
+  Collection,
   Document,
   DocumentAdd,
   Download,
@@ -71,6 +72,7 @@ const navItems = [
   { key: 'contract', label: '主合同（新签/续签）', to: '/contract', icon: DocumentAdd },
   { key: 'expiry', label: '合同到期', to: '/expiry', icon: AlarmClock },
   { key: 'download', label: '合同下载', to: '/download', icon: Download },
+  { key: 'overview', label: '数据总览', to: '/overview', icon: Collection },
   { key: 'data', label: '数据更新', to: '/data', icon: Refresh },
 ]
 

@@ -19,9 +19,11 @@ def expiry(today: Optional[str] = Query(None, pattern=r'^\d{4}-\d{2}-\d{2}$')
 @router.get('', response_model=schemas.ContractList)
 def list_contracts(q: Optional[str] = Query(None, max_length=50),
                    supplier: Optional[str] = Query(None, max_length=100),
+                   supplier_exact: bool = Query(False),
                    limit: int = Query(100, ge=1, le=500),
                    offset: int = Query(0, ge=0)) -> schemas.ContractList:
-    return service.list_contracts(q=q, supplier=supplier, limit=limit, offset=offset)
+    return service.list_contracts(q=q, supplier=supplier, limit=limit, offset=offset,
+                                  supplier_exact=supplier_exact)
 
 
 @router.post('/terms', response_model=schemas.TermSaved)

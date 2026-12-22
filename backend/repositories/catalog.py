@@ -7,6 +7,19 @@ def products_and_suppliers():
     return store.get_catalog()
 
 
+def supplier_profiles_map():
+    return store.get_supplier_profile_map()
+
+
+def save_supplier_edit(old_name, new_name, profile):
+    return store.save_supplier_edit(old_name, new_name, profile)
+
+
+def save_product_edit(code, name, spec, aliases, categories, suppliers, image, alt_images):
+    return store.save_product_edit(code, name, spec, aliases, categories, suppliers,
+                                   image, alt_images)
+
+
 def price_sources():
     """旧库只读历史明细，同一单号重新导入后以新批次为准。"""
     with store.session() as conn:

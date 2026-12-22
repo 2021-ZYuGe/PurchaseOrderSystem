@@ -45,7 +45,8 @@ def _party(g):
     )
 
 
-def _supplier(s):
+def _supplier(s, profile=None):
+    p = profile or {}
     return schemas.Supplier(
         id=s.get('id') or '',
         name=s.get('供应商名称') or '',
@@ -63,6 +64,20 @@ def _supplier(s):
         term_note=s.get('期限备注') or '',
         pending=bool(s.get('期限待确认')),
         parties=[_party(g) for g in (s.get('甲方分组') or [])],
+        profile=schemas.SupplierProfile(
+            credit_code=p.get('credit_code') or '',
+            contact=p.get('contact') or '',
+            tel=p.get('tel') or '',
+            email=p.get('email') or '',
+            addr=p.get('addr') or '',
+            wechat=p.get('wechat') or '',
+            legal=p.get('legal') or '',
+            bank_name=p.get('bank_name') or '',
+            bank_account=p.get('bank_account') or '',
+            bank_open=p.get('bank_open') or '',
+            last_sign=p.get('last_sign') or '',
+            has_profile=profile is not None,
+        ),
     )
 
 
@@ -109,12 +124,15 @@ def _attach_prices(products, supplier):
                 product.suggested_price = mine[0].price
 
 
-def search_products(q=None, supplier=None, limit=DEFAULT_LIMIT, offset=0, preferred_supplier=None):
+def search_products(q=None, supplier=None, limit=DEFAULT_LIMIT, offset=0, preferred_supplier=None,
+                    category=None):
     limit, offset = _clamp(limit, offset)
     products, _ = repo.products_and_suppliers()
     items = products
     if supplier:
         items = [p for p in items if supplier in (p.get('供应商') or [])]
+    if category:
+        items = [p for p in items if category in (p.get('分类') or [])]
     if q:
         ql = q.strip().lower()
         items = [p for p in items if ql in (('%s|%s|%s' % (
@@ -132,13 +150,16 @@ def search_products(q=None, supplier=None, limit=DEFAULT_LIMIT, offset=0, prefer
 def search_suppliers(q=None, limit=DEFAULT_LIMIT, offset=0):
     limit, offset = _clamp(limit, offset)
     _, suppliers = repo.products_and_suppliers()
+    profiles = repo.supplier_profiles_map()
     items = suppliers
     if q:
         ql = q.strip().lower()
         items = [s for s in items if ql in (s.get('供应商名称') or '').lower()]
     items = sorted(items, key=lambda s: (s.get('供应商名称') or ''))
-    return schemas.SupplierList(total=len(items),
-                                items=[_supplier(s) for s in items[offset:offset + limit]])
+    return schemas.SupplierList(
+        total=len(items),
+        items=[_supplier(s, profiles.get(s.get('供应商名称') or ''))
+               for s in items[offset:offset + limit]])
 
 
 def supplier_status(name, today=None):
@@ -148,5 +169,106 @@ def supplier_status(name, today=None):
         raise ApiError('not_found', '供应商不存在：%s' % name, status=404)
     overview = repo.expiry_overview(today)
     exp = next((it for it in overview['items'] if it.get('供应商') == name), None)
-    return schemas.SupplierStatus(supplier=_supplier(match),
+    profile = repo.supplier_profiles_map().get(name)
+    return schemas.SupplierStatus(supplier=_supplier(match, profile),
                                   expiry=_expiry_item(exp) if exp else None)
+
+
+def product_facets():
+    products, _ = repo.products_and_suppliers()
+    categories = sorted({
+        category
+        for product in products
+        for category in (product.get('分类') or [])
+        if str(category or '').strip()
+    })
+    return schemas.ProductFacets(categories=categories)
+
+
+def match_product(name, spec=''):
+    name = str(name or '').strip()
+    spec = str(spec or '').strip()
+    if not name:
+        return None
+    products, _ = repo.products_and_suppliers()
+    for product in products:
+        if (product.get('产品名称') or '') == name and (product.get('规格') or '') == spec:
+            return _product(product)
+    return None
+
+
+def _clean_text_list(values, label, max_items=100, max_len=300):
+    result = []
+    for value in values or []:
+        text = str(value or '').strip()
+        if not text:
+            continue
+        if len(text) > max_len:
+            raise ApiError('invalid_request', '%s 过长：%s' % (label, text[:20]), status=400)
+        if text not in result:
+            result.append(text)
+    if len(result) > max_items:
+        raise ApiError('invalid_request', '%s 数量过多' % label, status=400)
+    return result
+
+
+def _find_supplier(name):
+    _, suppliers = repo.products_and_suppliers()
+    profiles = repo.supplier_profiles_map()
+    match = next((s for s in suppliers if (s.get('供应商名称') or '') == name), None)
+    if match is None:
+        return None
+    return _supplier(match, profiles.get(name))
+
+
+def update_supplier(req):
+    old_name = (req.name or '').strip()
+    new_name = old_name if req.new_name is None else (req.new_name or '').strip()
+    if not old_name or not new_name:
+        raise ApiError('invalid_request', '供应商名称不能为空', status=400)
+    profile = {}
+    if req.profile is not None:
+        for key, value in req.profile.model_dump(exclude_unset=True).items():
+            if value is None:
+                continue
+            text = str(value).strip()
+            if len(text) > 500:
+                raise ApiError('invalid_request', '档案字段过长：%s' % key, status=400)
+            profile[key] = text
+    try:
+        result = repo.save_supplier_edit(old_name, new_name, profile)
+    except LookupError as exc:
+        raise ApiError('not_found', str(exc), status=404)
+    except ValueError as exc:
+        raise ApiError('invalid_request', str(exc), status=400)
+    supplier = _find_supplier(result['name'])
+    if supplier is None:
+        raise ApiError('not_found', '供应商不存在：%s' % result['name'], status=404)
+    message = '已合并到「%s」' % result['name'] if result['merged'] else '已保存'
+    return schemas.SupplierUpdateResult(ok=True, supplier=supplier,
+                                        merged=bool(result['merged']), message=message)
+
+
+def update_product(code, req):
+    name = (req.name or '').strip()
+    spec = (req.spec or '').strip()
+    if not name:
+        raise ApiError('invalid_request', '产品名称不能为空', status=400)
+    aliases = _clean_text_list(req.aliases, '别名')
+    categories = _clean_text_list(req.categories, '分类')
+    suppliers = _clean_text_list(req.suppliers, '供应商', max_len=300)
+    try:
+        result = repo.save_product_edit(code, name, spec, aliases, categories, suppliers,
+                                        req.image, req.alt_images)
+    except LookupError as exc:
+        raise ApiError('not_found', str(exc), status=404)
+    except ValueError as exc:
+        raise ApiError('invalid_request', str(exc), status=400)
+    products, _ = repo.products_and_suppliers()
+    product = next((p for p in products if (p.get('id') or '') == result['code']), None)
+    if product is None:
+        raise ApiError('not_found', '产品不存在：%s' % result['code'], status=404)
+    message = '已合并到「%s」' % (product.get('产品名称') or '') if result['merged'] else '已保存'
+    return schemas.ProductUpdateResult(
+        ok=True, code=result['code'], product=_product(product),
+        merged=bool(result['merged']), merged_from=result.get('merged_from'), message=message)

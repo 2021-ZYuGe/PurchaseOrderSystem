@@ -1,7 +1,9 @@
 # 后端依赖（refactor 阶段 2 起）
 #
-# 安装（必须用内置的 Python 3.13 运行环境；D:\Python315 是 3.15，轮子不兼容）：
-#   运行环境\python.exe -m pip install -r backend\requirements.txt
+# 安装（Windows：内置的 Python 3.13 运行环境；D:\Python315 是 3.15，轮子不兼容）：
+#   runtime\python.exe -m pip install -r backend\requirements.txt
+# macOS 用系统的 python3（代码兼容，未在真机验证）：
+#   python3 -m pip install -r backend/requirements.txt
 #
 # click 为什么单独钉版本：8.5.0 的轮子在这台机器上装成了“只有 click-8.5.0.dist-info、
 # 没有 click/ 包目录”的坏包，表现为 `import click` 报 ModuleNotFoundError；8.5.1 正常。
@@ -9,3 +11,5 @@
 fastapi==0.165.2
 uvicorn==0.56.0
 click==8.5.1
+# 合同解析与生成合同（backend/core/contract_parser.py、docgen.py、scripts/生成主合同.py 等直接 import docx）
+python-docx==1.2.0

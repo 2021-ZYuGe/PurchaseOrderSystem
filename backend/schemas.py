@@ -47,6 +47,21 @@ class ProductList(BaseModel):
     items: list[Product] = Field(default_factory=list)
 
 
+class SupplierProfile(BaseModel):
+    credit_code: str = ''
+    contact: str = ''
+    tel: str = ''
+    email: str = ''
+    addr: str = ''
+    wechat: str = ''
+    legal: str = ''
+    bank_name: str = ''
+    bank_account: str = ''
+    bank_open: str = ''
+    last_sign: str = ''
+    has_profile: bool = False
+
+
 class Supplier(BaseModel):
     id: str
     name: str
@@ -64,11 +79,61 @@ class Supplier(BaseModel):
     term_note: str = ''
     pending: bool = False
     parties: list[PartyGroup] = Field(default_factory=list)
+    profile: SupplierProfile = Field(default_factory=SupplierProfile)
 
 
 class SupplierList(BaseModel):
     total: int
     items: list[Supplier] = Field(default_factory=list)
+
+
+class SupplierProfileUpdate(BaseModel):
+    credit_code: Optional[str] = None
+    contact: Optional[str] = None
+    tel: Optional[str] = None
+    email: Optional[str] = None
+    addr: Optional[str] = None
+    wechat: Optional[str] = None
+    legal: Optional[str] = None
+    bank_name: Optional[str] = None
+    bank_account: Optional[str] = None
+    bank_open: Optional[str] = None
+
+
+class SupplierUpdateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=300)
+    new_name: Optional[str] = Field(default=None, max_length=300)
+    profile: Optional[SupplierProfileUpdate] = None
+
+
+class SupplierUpdateResult(BaseModel):
+    ok: bool = True
+    supplier: Supplier
+    merged: bool = False
+    message: str = ''
+
+
+class ProductFacets(BaseModel):
+    categories: list[str] = Field(default_factory=list)
+
+
+class ProductUpdateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=300)
+    spec: str = Field(default='', max_length=500)
+    aliases: list[str] = Field(default_factory=list)
+    categories: list[str] = Field(default_factory=list)
+    suppliers: list[str] = Field(default_factory=list)
+    image: str = ''
+    alt_images: list[str] = Field(default_factory=list)
+
+
+class ProductUpdateResult(BaseModel):
+    ok: bool = True
+    code: str
+    product: Product
+    merged: bool = False
+    merged_from: Optional[str] = None
+    message: str = ''
 
 
 class ExpiryItem(BaseModel):
@@ -114,6 +179,9 @@ class ContractRecord(BaseModel):
     sign_dates: list[str] = Field(default_factory=list)
     has_order_sheet: bool = False
     order_sheet_start: Optional[str] = None
+    party_a: str = ''
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
 
 
 class ContractList(BaseModel):

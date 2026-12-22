@@ -2,7 +2,9 @@
 """本机配置：从环境变量与 config/本机.json 读取，启动时校验。
 
 配置跟随机器、不随程序走（阶段 5 会放进 config/ 目录）。
-缺文件、JSON 坏了、必填项缺失或为空、端口非法 —— 都直接拒绝启动，并逐条列出问题。
+配置文件不存在时（新电脑首次启动）自动生成一份默认骨架（空 contract_sources），
+由页面上的首次配置向导引导用户选择本机合同目录；
+JSON 坏了、必填项缺失或为空、端口非法 —— 仍直接拒绝启动，并逐条列出问题。
 不允许带着半份配置跑起来：那种故障会静默算错，比启动失败难查得多。
 """
 import json
@@ -38,13 +40,36 @@ class LocalConfig:
     channel: str = 'stable'
 
 
+def _write_default_config(path: Path) -> None:
+    """新电脑首次启动：在配置路径写一份默认骨架；后续由页面向导填写 contract_sources。"""
+    skeleton = {
+        'contract_sources': [],
+        'machine_name': socket.gethostname() or '本机',
+        'port': DEFAULT_PORT,
+        'channel': 'stable',
+    }
+    text = json.dumps(skeleton, ensure_ascii=False, indent=2) + '\n'
+    tmp = path.with_name('%s.%d.tmp' % (path.name, os.getpid()))
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(tmp, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(text)
+        os.replace(str(tmp), str(path))
+    except OSError as e:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
+        raise ConfigError('无法创建默认配置：%s\n%s: %s' % (path, type(e).__name__, e))
+
+
 def load_config(path=None) -> LocalConfig:
     p = Path(get_config_path(path))
-    if not p.is_file():
-        raise ConfigError(
-            '配置缺失：%s 不存在。\n'
-            '照 config/本机.example.json 建一份；也可以用环境变量 CAIGOU_CONFIG 指定路径。' % p
-        )
+    if not p.exists():
+        _write_default_config(p)
+    elif not p.is_file():
+        raise ConfigError('配置路径不是文件：%s' % p)
     try:
         raw = json.loads(p.read_text(encoding='utf-8'))
     except Exception as e:

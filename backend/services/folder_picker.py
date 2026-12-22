@@ -1,14 +1,15 @@
 # -*- coding: utf-8 -*-
-"""Windows 原生“选择文件夹”对话框（ctypes 系统 API，不依赖 tkinter）。
+"""系统原生“选择文件夹”对话框（不依赖 tkinter / PowerShell）。
 
-- 独立线程调用时先 CoInitializeEx(STA)，finally 中 CoUninitialize；
-- 当前前台窗口作为 hwndOwner，避免对话框弹到浏览器后面；
-- BIF_NEWDIALOGSTYLE|BIF_RETURNONLYFSDIRS，BFFM_INITIALIZED 设初始目录；
+- Windows：ctypes 直接调系统 API；独立线程调用时先 CoInitializeEx(STA)，finally 中 CoUninitialize；
+- macOS：调用系统自带的 osascript（AppleScript choose folder），取消返回 None；
+- 当前前台窗口作为 hwndOwner（Windows），避免对话框弹到浏览器后面；
 - 取消返回 None；无法弹出抛 FolderPickerError（带可读中文消息与 HTTP 状态语义）。
 """
 import ctypes
 import logging
 import os
+import subprocess
 import sys
 import threading
 
@@ -107,16 +108,58 @@ def _browse_windows(initial_path=None):
             ole32.CoUninitialize()
 
 
+_MAC_CHOOSE_SCRIPT = (
+    'set promptText to "选择合同来源目录"\n'
+    'set startPath to system attribute "CAIGOU_PICK_START"\n'
+    'try\n'
+    '  if startPath is not "" then\n'
+    '    set chosen to choose folder with prompt promptText default location (POSIX file startPath)\n'
+    '  else\n'
+    '    set chosen to choose folder with prompt promptText\n'
+    '  end if\n'
+    'on error number -128\n'
+    '  return ""\n'
+    'end try\n'
+    'return POSIX path of chosen\n'
+)
+
+
+def _browse_macos(initial_path=None):
+    """macOS 选择文件夹：osascript 弹出系统对话框，取消返回 None。"""
+    env = dict(os.environ)
+    env['CAIGOU_PICK_START'] = str(initial_path or '')
+    try:
+        proc = subprocess.run(['osascript', '-e', _MAC_CHOOSE_SCRIPT], env=env,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              text=True, encoding='utf-8', errors='replace')
+    except FileNotFoundError:
+        raise FolderPickerError('找不到 osascript，无法打开系统文件夹选择框，请直接输入或粘贴路径')
+    except Exception:
+        raise FolderPickerError('无法打开系统文件夹选择框，请直接输入或粘贴路径')
+    if proc.returncode != 0:
+        raise FolderPickerError('无法打开系统文件夹选择框，请直接输入或粘贴路径')
+    path = (proc.stdout or '').strip()
+    if not path:
+        return None
+    if len(path) > 1 and path.endswith('/'):
+        path = path.rstrip('/') or '/'
+    return path
+
+
 def browse(initial_path=None):
     """弹系统文件夹选择框；取消返回 None，异常抛 FolderPickerError。"""
     if not _LOCK.acquire(blocking=False):
         raise FolderPickerError('已有文件夹选择框正在打开，请先完成当前选择',
                                 code='folder_picker_busy', status=409)
     try:
-        if sys.platform != 'win32':
-            raise FolderPickerError('系统文件夹选择框仅支持 Windows，请直接输入或粘贴路径')
+        if sys.platform == 'win32':
+            target = _browse_windows
+        elif sys.platform == 'darwin':
+            target = _browse_macos
+        else:
+            raise FolderPickerError('系统文件夹选择框仅支持 Windows 和 macOS，请直接输入或粘贴路径')
         try:
-            picked = _browse_windows(initial_path)
+            picked = target(initial_path)
         except FolderPickerError:
             raise
         except Exception as exc:

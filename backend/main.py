@@ -23,4 +23,11 @@ except ConfigError as e:
     raise SystemExit(2)
 
 configure_logging()
+try:
+    from backend.core import store
+    if not store.DB_PATH.exists():
+        store.ensure_empty_database()  # 新电脑缺库：建空库，由首次配置向导导入合同重建
+except Exception as e:
+    print('[启动失败] 无法创建空数据库：%s' % e, file=sys.stderr)
+    raise SystemExit(2)
 app = create_app(_config)

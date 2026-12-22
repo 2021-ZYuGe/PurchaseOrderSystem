@@ -31,12 +31,33 @@ class ConfigValidation(unittest.TestCase):
                      encoding='utf-8')
         return p
 
-    def test_missing_file(self):
+    def test_missing_file_creates_default_skeleton(self):
         p = self.tmp / '不存在.json'
+        cfg = load_config(p)
+        self.assertTrue(p.is_file(), '新电脑缺配置时应自动生成默认骨架，而不是拒绝启动')
+        raw = json.loads(p.read_text(encoding='utf-8'))
+        self.assertEqual(raw['contract_sources'], [])
+        self.assertEqual(raw['port'], 8899)
+        self.assertEqual(raw['channel'], 'stable')
+        self.assertTrue(raw['machine_name'])
+        self.assertEqual(cfg.contract_sources, ())
+        self.assertEqual(cfg.port, 8899)
+        self.assertEqual(cfg.channel, 'stable')
+        self.assertEqual(cfg.path, p)
+        self.assertEqual(list(self.tmp.glob('*.tmp')), [], '写默认配置不得留下临时文件')
+
+    def test_existing_file_not_overwritten_by_load(self):
+        p = self.write({'contract_sources': ['D:\\合同'], 'machine_name': '旧机', 'port': 8899})
+        before = p.read_text(encoding='utf-8')
+        load_config(p)
+        self.assertEqual(p.read_text(encoding='utf-8'), before)
+
+    def test_config_path_is_directory(self):
+        d = self.tmp / '目录.json'
+        d.mkdir()
         with self.assertRaises(ConfigError) as cm:
-            load_config(p)
-        self.assertIn('不存在', str(cm.exception))
-        self.assertIn(str(p), str(cm.exception))
+            load_config(d)
+        self.assertIn('不是文件', str(cm.exception))
 
     def test_bad_json(self):
         with self.assertRaises(ConfigError) as cm:

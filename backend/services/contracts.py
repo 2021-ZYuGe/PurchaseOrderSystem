@@ -17,12 +17,15 @@ def expiry_overview(today=None):
     )
 
 
-def list_contracts(q=None, supplier=None, limit=100, offset=0):
+def list_contracts(q=None, supplier=None, limit=100, offset=0, supplier_exact=False):
     limit, offset = _clamp(limit, offset)
     rows = repo.contract_records()
     items = rows
     if supplier:
-        items = [r for r in items if supplier in (r.get('供应商') or '')]
+        if supplier_exact:
+            items = [r for r in items if (r.get('供应商') or '') == supplier]
+        else:
+            items = [r for r in items if supplier in (r.get('供应商') or '')]
     if q:
         ql = q.strip().lower()
         items = [r for r in items if ql in (('%s|%s|%s' % (
@@ -39,6 +42,9 @@ def list_contracts(q=None, supplier=None, limit=100, offset=0):
         # 必须用 is None 判断：0 是有效段落号，不能被 falsy 吃掉。
         order_sheet_start=(None if r.get('订购清单起始段') is None
                            else str(r.get('订购清单起始段'))),
+        party_a=r.get('甲方') or '',
+        start_date=r.get('合同起始') or None,
+        end_date=r.get('合同截止') or None,
     ) for r in items[offset:offset + limit]]
     return schemas.ContractList(total=len(items), items=mapped)
 

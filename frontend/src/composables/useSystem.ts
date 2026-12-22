@@ -44,8 +44,17 @@ export const pendingInfo = reactive({
 export const syncing = ref(false)
 export const syncMessage = ref('')
 export const syncError = ref('')
+export const statusLoaded = ref(false)
+export const countsLoaded = ref(false)
 
 let syncTimer: number | null = null
+
+// 首次配置向导的触发条件：未配置；或已配置但全部目录都不可用（如旧电脑拷来的路径）。
+export const needsOnboarding = computed(
+  () =>
+    pendingInfo.unconfigured ||
+    (pendingInfo.configured && pendingInfo.checkedDirs.length === 0 && pendingInfo.unavailable.length > 0),
+)
 
 export const expiryBadgeCount = computed(() => {
   const c = expiryData.value?.counts || {}
@@ -93,6 +102,8 @@ export async function refreshStatus(): Promise<void> {
     }
   } catch {
     /* 新鲜度读不到就留空 */
+  } finally {
+    statusLoaded.value = true
   }
 }
 
@@ -103,6 +114,8 @@ async function refreshCounts(): Promise<void> {
     stats.suppliers = su.total || 0
   } catch {
     /* 统计失败时保持原值 */
+  } finally {
+    countsLoaded.value = true
   }
 }
 
@@ -119,18 +132,45 @@ export async function refreshAllStatus(): Promise<void> {
   await Promise.allSettled([refreshCounts(), refreshStatus(), loadExpiry(), refreshInfo()])
 }
 
-export async function startSync(): Promise<void> {
-  if (syncing.value) return
+export type SyncOutcome = { ok: boolean; message: string }
+
+export interface StartSyncOptions {
+  /** 同步完成后是否自动刷新页面（数据更新页保持旧行为；首次向导自己处理进入系统） */
+  reloadOnDone?: boolean
+  /** 同步流程结束（成功或失败）时回调，首次向导用它串联多批导入 */
+  onFinished?: (outcome: SyncOutcome) => void
+}
+
+export async function startSync(options: StartSyncOptions = {}): Promise<void> {
+  const { reloadOnDone = true, onFinished } = options
+  if (syncing.value) {
+    onFinished?.({ ok: false, message: '正在更新中，请稍候' })
+    return
+  }
   syncing.value = true
   syncError.value = ''
   syncMessage.value = '正在检查合同来源目录…'
+  let finished = false
+  const finish = (outcome: SyncOutcome) => {
+    if (finished) return
+    finished = true
+    syncing.value = false
+    syncMessage.value = ''
+    if (outcome.ok) {
+      syncError.value = ''
+      ElMessage.success(outcome.message)
+      onFinished?.(outcome)
+      if (reloadOnDone) setTimeout(() => location.reload(), 700)
+    } else {
+      syncError.value = outcome.message
+      ElMessage.error(outcome.message)
+      onFinished?.(outcome)
+    }
+  }
   try {
     const r = await postJson<{ ok: boolean; error?: string; total?: number }>('/api/sync_contracts', {})
     if (!r.ok) {
-      syncing.value = false
-      syncMessage.value = ''
-      syncError.value = r.error || '没有检测到需要导入的新合同'
-      ElMessage.error(syncError.value)
+      finish({ ok: false, message: r.error || '没有检测到需要导入的新合同' })
       return
     }
     syncMessage.value = r.total
@@ -145,28 +185,18 @@ export async function startSync(): Promise<void> {
         if (d.state === 'done') {
           if (syncTimer) window.clearInterval(syncTimer)
           syncTimer = null
-          syncing.value = false
-          syncMessage.value = ''
-          syncError.value = ''
-          ElMessage.success(d.message || '更新完成')
-          setTimeout(() => location.reload(), 700)
+          finish({ ok: true, message: d.message || '更新完成' })
         } else if (d.state === 'error') {
           if (syncTimer) window.clearInterval(syncTimer)
           syncTimer = null
-          syncing.value = false
-          syncMessage.value = ''
-          syncError.value = d.message || '更新失败'
-          ElMessage.error(syncError.value)
+          finish({ ok: false, message: d.message || '更新失败' })
         }
       } catch {
         /* 网络抖动下一轮再试 */
       }
     }, 1500)
   } catch (e) {
-    syncing.value = false
-    syncMessage.value = ''
-    syncError.value = (e as Error).message || '更新失败'
-    ElMessage.error(syncError.value)
+    finish({ ok: false, message: (e as Error).message || '更新失败' })
   }
 }
 
@@ -180,6 +210,9 @@ export function useSystem() {
     syncing,
     syncMessage,
     syncError,
+    statusLoaded,
+    countsLoaded,
+    needsOnboarding,
     expiryBadgeCount,
     hasExpiryAlert,
     loadExpiry,

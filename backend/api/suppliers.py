@@ -22,3 +22,8 @@ def supplier_status(name: str,
                     today: Optional[str] = Query(None, pattern=r'^\d{4}-\d{2}-\d{2}$')
                     ) -> schemas.SupplierStatus:
     return service.supplier_status(name, today=today)
+
+
+@router.put('', response_model=schemas.SupplierUpdateResult)
+def update_supplier(req: schemas.SupplierUpdateRequest) -> schemas.SupplierUpdateResult:
+    return service.update_supplier(req)

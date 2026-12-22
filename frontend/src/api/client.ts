@@ -5,6 +5,14 @@ export type Supplier = components['schemas']['Supplier']
 export type Product = components['schemas']['Product']
 export type SupplierList = components['schemas']['SupplierList']
 export type ProductList = components['schemas']['ProductList']
+export type SupplierProfile = components['schemas']['SupplierProfile']
+export type SupplierUpdateRequest = components['schemas']['SupplierUpdateRequest']
+export type SupplierUpdateResult = components['schemas']['SupplierUpdateResult']
+export type ProductFacets = components['schemas']['ProductFacets']
+export type ProductUpdateRequest = components['schemas']['ProductUpdateRequest']
+export type ProductUpdateResult = components['schemas']['ProductUpdateResult']
+export type ContractRecord = components['schemas']['ContractRecord']
+export type ContractList = components['schemas']['ContractList']
 export type Freshness = components['schemas']['Freshness']
 export type SystemInfo = components['schemas']['SystemInfo']
 export type SyncPending = components['schemas']['SyncPending']
@@ -121,8 +129,61 @@ export async function postJson<T>(url: string, payload: unknown): Promise<T> {
   }
 }
 
-export const fetchSuppliers = (limit = 200) =>
-  getJson<SupplierList>(`/api/suppliers?limit=${limit}`)
+export const fetchSuppliers = (limit = 200, offset = 0) =>
+  getJson<SupplierList>(`/api/suppliers?limit=${limit}&offset=${offset}`)
+
+export const updateSupplier = (payload: SupplierUpdateRequest) =>
+  requestJson<SupplierUpdateResult>('/api/suppliers', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+
+export const fetchProductsPage = (params: {
+  q?: string
+  supplier?: string
+  category?: string
+  limit?: number
+  offset?: number
+}) => {
+  const qs = new URLSearchParams()
+  if (params.q) qs.set('q', params.q)
+  if (params.supplier) qs.set('supplier', params.supplier)
+  if (params.category) qs.set('category', params.category)
+  qs.set('limit', String(params.limit ?? 50))
+  qs.set('offset', String(params.offset ?? 0))
+  return requestJson<ProductList>(`/api/products?${qs.toString()}`)
+}
+
+export const fetchProductFacets = () => requestJson<ProductFacets>('/api/products/facets')
+
+export const matchProduct = (name: string, spec: string) =>
+  requestJson<Product | null>(
+    `/api/products/match?name=${encodeURIComponent(name)}&spec=${encodeURIComponent(spec)}`,
+  )
+
+export const updateProduct = (code: string, payload: ProductUpdateRequest) =>
+  requestJson<ProductUpdateResult>(`/api/products/${encodeURIComponent(code)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+
+export const fetchContracts = (params: {
+  q?: string
+  supplier?: string
+  supplier_exact?: boolean
+  limit?: number
+  offset?: number
+}) => {
+  const qs = new URLSearchParams()
+  if (params.q) qs.set('q', params.q)
+  if (params.supplier) qs.set('supplier', params.supplier)
+  if (params.supplier_exact) qs.set('supplier_exact', 'true')
+  qs.set('limit', String(params.limit ?? 50))
+  qs.set('offset', String(params.offset ?? 0))
+  return requestJson<ContractList>(`/api/contracts?${qs.toString()}`)
+}
 
 export const fetchSystemInfo = () => getJson<SystemInfo>('/api/system/info')
 

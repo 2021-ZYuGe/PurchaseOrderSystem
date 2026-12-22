@@ -13,6 +13,7 @@
 
     运行环境\\python.exe scripts\\_创建快捷方式.py               重建快捷方式（顺带清理）
     运行环境\\python.exe scripts\\_创建快捷方式.py --clean-only   只清理，不重建
+    运行环境\\python.exe scripts\\_创建快捷方式.py --desktop     在桌面创建快捷方式（分发包用）
 """
 import ctypes
 import os
@@ -169,6 +170,7 @@ def restore_folder_appearance():
 def main():
     args = [a.lower() for a in sys.argv[1:]]
     clean_only = '--clean-only' in args
+    to_desktop = '--desktop' in args
 
     # 先把手尾清干净：旧版写过 desktop.ini，删掉；本来就没有则不做任何写操作
     st = restore_folder_appearance()
@@ -192,24 +194,29 @@ def main():
         print('找不到运行环境:', TARGET)
         return 1
 
-    # 快捷方式放在程序根目录，随文件夹一起打包搬走
-    lnk = os.path.join(ROOT, LNK_NAME)
+    # 默认快捷方式放在程序根目录，随文件夹一起打包搬走；
+    # --desktop 放到桌面（分发包给同事用，双击 bat 生成）
+    lnk_dir = desktop_dir() if to_desktop else ROOT
+    if to_desktop:
+        os.makedirs(lnk_dir, exist_ok=True)
+    lnk = os.path.join(lnk_dir, LNK_NAME)
     if os.path.exists(lnk):
         os.remove(lnk)
 
     lnk_args = LNK_ARGS
-    relpath = os.path.relpath(TARGET, os.path.dirname(lnk))
+    # 桌面快捷方式不写相对路径：目标以绝对路径为准，文件夹搬走后重新双击 bat 重建
+    relpath = None if to_desktop else os.path.relpath(TARGET, os.path.dirname(lnk))
     # 注意：图标路径不能拼 ",0"，索引由 SetIconLocation 的第二个参数单独传，
     # 拼进去会变成文件名的一部分，资源管理器找不到就退化成白纸图标。
     make_shortcut(lnk, TARGET, lnk_args, ROOT,
                   ICON if os.path.isfile(ICON) else '', DESC, relpath)
 
-    print('已生成:', lnk)
+    print('已生成%s: %s' % ('桌面快捷方式' if to_desktop else '快捷方式', lnk))
     print('大小: %d 字节' % os.path.getsize(lnk))
     print('目标:', TARGET)
     print('参数:', lnk_args)
     print('工作目录:', ROOT)
-    print('相对路径: %s' % relpath)
+    print('相对路径: %s' % (relpath or '（按绝对路径）'))
     print('文件夹外观: 系统默认（本脚本不再写 desktop.ini，不会触发安全软件提示）')
     return 0
 

@@ -107,6 +107,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/products/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Product Facets */
+        get: operations["product_facets_api_products_facets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/products/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Match Product */
+        get: operations["match_product_api_products_match_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/products/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Product */
+        put: operations["update_product_api_products__code__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/suppliers": {
         parameters: {
             query?: never;
@@ -116,7 +167,8 @@ export interface paths {
         };
         /** List Suppliers */
         get: operations["list_suppliers_api_suppliers_get"];
-        put?: never;
+        /** Update Supplier */
+        put: operations["update_supplier_api_suppliers_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -542,6 +594,15 @@ export interface components {
             has_order_sheet: boolean;
             /** Order Sheet Start */
             order_sheet_start?: string | null;
+            /**
+             * Party A
+             * @default
+             */
+            party_a: string;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
         };
         /** ContractRequest */
         ContractRequest: {
@@ -1187,12 +1248,63 @@ export interface components {
             /** Suppliers */
             suppliers?: string[];
         };
+        /** ProductFacets */
+        ProductFacets: {
+            /** Categories */
+            categories?: string[];
+        };
         /** ProductList */
         ProductList: {
             /** Total */
             total: number;
             /** Items */
             items?: components["schemas"]["Product"][];
+        };
+        /** ProductUpdateRequest */
+        ProductUpdateRequest: {
+            /** Name */
+            name: string;
+            /**
+             * Spec
+             * @default
+             */
+            spec: string;
+            /** Aliases */
+            aliases?: string[];
+            /** Categories */
+            categories?: string[];
+            /** Suppliers */
+            suppliers?: string[];
+            /**
+             * Image
+             * @default
+             */
+            image: string;
+            /** Alt Images */
+            alt_images?: string[];
+        };
+        /** ProductUpdateResult */
+        ProductUpdateResult: {
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            /** Code */
+            code: string;
+            product: components["schemas"]["Product"];
+            /**
+             * Merged
+             * @default false
+             */
+            merged: boolean;
+            /** Merged From */
+            merged_from?: string | null;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
         };
         /** Sign */
         Sign: {
@@ -1264,6 +1376,7 @@ export interface components {
             pending: boolean;
             /** Parties */
             parties?: components["schemas"]["PartyGroup"][];
+            profile?: components["schemas"]["SupplierProfile"];
         };
         /** SupplierList */
         SupplierList: {
@@ -1272,10 +1385,123 @@ export interface components {
             /** Items */
             items?: components["schemas"]["Supplier"][];
         };
+        /** SupplierProfile */
+        SupplierProfile: {
+            /**
+             * Credit Code
+             * @default
+             */
+            credit_code: string;
+            /**
+             * Contact
+             * @default
+             */
+            contact: string;
+            /**
+             * Tel
+             * @default
+             */
+            tel: string;
+            /**
+             * Email
+             * @default
+             */
+            email: string;
+            /**
+             * Addr
+             * @default
+             */
+            addr: string;
+            /**
+             * Wechat
+             * @default
+             */
+            wechat: string;
+            /**
+             * Legal
+             * @default
+             */
+            legal: string;
+            /**
+             * Bank Name
+             * @default
+             */
+            bank_name: string;
+            /**
+             * Bank Account
+             * @default
+             */
+            bank_account: string;
+            /**
+             * Bank Open
+             * @default
+             */
+            bank_open: string;
+            /**
+             * Last Sign
+             * @default
+             */
+            last_sign: string;
+            /**
+             * Has Profile
+             * @default false
+             */
+            has_profile: boolean;
+        };
+        /** SupplierProfileUpdate */
+        SupplierProfileUpdate: {
+            /** Credit Code */
+            credit_code?: string | null;
+            /** Contact */
+            contact?: string | null;
+            /** Tel */
+            tel?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Addr */
+            addr?: string | null;
+            /** Wechat */
+            wechat?: string | null;
+            /** Legal */
+            legal?: string | null;
+            /** Bank Name */
+            bank_name?: string | null;
+            /** Bank Account */
+            bank_account?: string | null;
+            /** Bank Open */
+            bank_open?: string | null;
+        };
         /** SupplierStatus */
         SupplierStatus: {
             supplier: components["schemas"]["Supplier"];
             expiry?: components["schemas"]["ExpiryItem"] | null;
+        };
+        /** SupplierUpdateRequest */
+        SupplierUpdateRequest: {
+            /** Name */
+            name: string;
+            /** New Name */
+            new_name?: string | null;
+            profile?: components["schemas"]["SupplierProfileUpdate"] | null;
+        };
+        /** SupplierUpdateResult */
+        SupplierUpdateResult: {
+            /**
+             * Ok
+             * @default true
+             */
+            ok: boolean;
+            supplier: components["schemas"]["Supplier"];
+            /**
+             * Merged
+             * @default false
+             */
+            merged: boolean;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
         };
         /** SyncPending */
         SyncPending: {
@@ -1618,6 +1844,7 @@ export interface operations {
                 q?: string | null;
                 supplier?: string | null;
                 preferred_supplier?: string | null;
+                category?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -1634,6 +1861,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    product_facets_api_products_facets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductFacets"];
+                };
+            };
+        };
+    };
+    match_product_api_products_match_get: {
+        parameters: {
+            query: {
+                name: string;
+                spec?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_product_api_products__code__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductUpdateResult"];
                 };
             };
             /** @description Validation Error */
@@ -1667,6 +1981,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SupplierList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_supplier_api_suppliers_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierUpdateResult"];
                 };
             };
             /** @description Validation Error */
@@ -1749,6 +2096,7 @@ export interface operations {
             query?: {
                 q?: string | null;
                 supplier?: string | null;
+                supplier_exact?: boolean;
                 limit?: number;
                 offset?: number;
             };

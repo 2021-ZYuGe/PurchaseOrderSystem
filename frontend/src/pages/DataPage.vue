@@ -9,21 +9,21 @@
 
     <div class="sec-head"><span class="sec-title">数据概况</span></div>
     <div class="stat-grid">
-      <div class="stat-card">
+      <div class="stat-card clickable" role="link" tabindex="0" title="查看产品库" @click="goOverview('products')" @keyup.enter="goOverview('products')">
         <span class="st-ico blue"><el-icon><Box /></el-icon></span>
         <div class="st-body">
           <div class="stat-num">{{ stats.products }}<small>项</small></div>
           <div class="stat-label">产品库</div>
         </div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card clickable" role="link" tabindex="0" title="查看供应商" @click="goOverview('suppliers')" @keyup.enter="goOverview('suppliers')">
         <span class="st-ico violet"><el-icon><OfficeBuilding /></el-icon></span>
         <div class="st-body">
           <div class="stat-num">{{ stats.suppliers }}<small>家</small></div>
           <div class="stat-label">供应商</div>
         </div>
       </div>
-      <div class="stat-card">
+      <div class="stat-card clickable" role="link" tabindex="0" title="查看合同台账" @click="goOverview('contracts')" @keyup.enter="goOverview('contracts')">
         <span class="st-ico green"><el-icon><Document /></el-icon></span>
         <div class="st-body">
           <div class="stat-num">{{ stats.contracts }}<small>份</small></div>
@@ -47,7 +47,7 @@
       <template v-else>
         <div v-if="isUnconfigured" class="warn-box">
           <div class="warn-title">未配置合同目录</div>
-          <div>请在下方添加至少一个合同文件夹并点击保存；也可手工编辑 config/本机.json 的 contract_sources。</div>
+          <div>请在下方添加至少一个合同文件夹并点击保存，保存后系统会自动导入合同；也可以点「打开设置向导」按步骤配置。</div>
         </div>
         <div class="dir-editor">
           <div v-for="(row, i) in draftSources" :key="i" class="dir-row-wrap">
@@ -55,7 +55,7 @@
               <el-input
                 v-model="draftSources[i]"
                 :disabled="editorDisabled"
-                placeholder="例如 C:\Users\...\合同下载"
+                :placeholder="CONTRACT_PATH_PLACEHOLDER"
                 @input="clearMessages()"
               />
               <span v-if="isUnavailableRow(i)" class="dir-tag warn-text">不可用</span>
@@ -78,6 +78,15 @@
             </ul>
           </div>
           <div class="actions">
+            <el-button
+              v-if="needsOnboarding"
+              type="primary"
+              plain
+              :disabled="busy"
+              @click="openOnboarding()"
+            >
+              打开设置向导
+            </el-button>
             <el-button type="primary" :loading="saving" :disabled="!canSave" @click="onSave">保存</el-button>
             <el-button :disabled="!dirty || busy" @click="onCancel">取消</el-button>
             <el-button :loading="syncing" :disabled="!canUpdate" @click="onSyncButton">立即更新</el-button>
@@ -133,7 +142,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
+import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Box, Clock, Document, Loading, OfficeBuilding } from '@element-plus/icons-vue'
 
@@ -142,11 +151,20 @@ import {
   pickContractDirectory,
   saveContractSources,
 } from '../api/client'
+import { openOnboarding } from '../composables/onboarding'
 import { useSystem } from '../composables/useSystem'
+import { CONTRACT_PATH_PLACEHOLDER } from '../platform'
+
+const router = useRouter()
+
+function goOverview(tab: 'products' | 'suppliers' | 'contracts'): void {
+  router.push({ path: '/overview', query: { tab } })
+}
 
 const {
   stats,
   pendingInfo,
+  needsOnboarding,
   syncing,
   syncMessage,
   syncError,
@@ -379,6 +397,19 @@ onBeforeUnmount(() => {
   border: 1px solid var(--border);
   border-radius: 13px;
   box-shadow: var(--shadow);
+}
+
+.stat-card.clickable {
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.stat-card.clickable:hover,
+.stat-card.clickable:focus-visible {
+  border-color: var(--info-border);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 12px 24px -18px rgba(37, 99, 235, 0.45);
+  transform: translateY(-1px);
+  outline: none;
 }
 
 .st-ico {

@@ -1452,6 +1452,460 @@ def merge_supplier_profiles(records, party_a=None):
     return added, updated
 
 
+_PROFILE_EDIT_FIELDS = ("credit_code", "contact", "tel", "email", "addr", "wechat",
+                        "legal", "bank_name", "bank_account", "bank_open")
+_PROFILE_MERGE_COLUMNS = tuple(col for col in PROFILE_FIELDS.values() if col != "name")
+
+
+def get_supplier_profile_map():
+    """按名称取第一条档案（id 最小），返回英文键；没有档案的不在结果里。"""
+    if not DB_PATH.exists():
+        return {}
+    result = {}
+    with session() as conn:
+        rows = conn.execute("SELECT * FROM supplier_profiles ORDER BY id").fetchall()
+        for row in rows:
+            name = row["name"]
+            if not name or name in result:
+                continue
+            result[name] = {col: (row[col] or "") for col in _PROFILE_EDIT_FIELDS}
+    return result
+
+
+def _bump_catalog_meta(conn):
+    revision = int(_meta(conn, "catalog_revision", "0")) + 1
+    _set_meta(conn, "catalog_revision", revision)
+    _set_meta(conn, "catalog_updated_at", time.strftime("%Y-%m-%d %H:%M:%S"))
+
+
+def _write_json_file(path, data):
+    temp = path.with_name("%s.%s_%s.tmp" % (path.name, os.getpid(), time.time_ns()))
+    try:
+        with open(temp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=1)
+        os.replace(str(temp), str(path))
+    finally:
+        if os.path.exists(temp):
+            try:
+                os.remove(temp)
+            except OSError:
+                pass
+
+
+def _map_record_field(items, key, mapping):
+    changed = 0
+    for item in items or []:
+        if isinstance(item, dict) and item.get(key) in mapping:
+            target = mapping[item.get(key)]
+            if item.get(key) != target:
+                item[key] = target
+                changed += 1
+    return changed
+
+
+def _rewrite_supplier_refs(mapping):
+    """改名后同步会被自动回导的历史 JSON，避免下次启动把旧名写回来。"""
+    changed = 0
+    path = DATA_DIR / "合同提取记录.json"
+    data = _read_json(path, None)
+    if isinstance(data, list):
+        n = _map_record_field(data, "供应商", mapping)
+        if n:
+            _write_json_file(path, data)
+            changed += n
+    path = DATA_DIR / "供应商主合同信息.json"
+    data = _read_json(path, None)
+    if isinstance(data, dict):
+        n = _map_record_field(data.get("合同记录"), "供应商", mapping)
+        n += _map_record_field(data.get("供应商主合同"), "供应商", mapping)
+        if n:
+            _write_json_file(path, data)
+            changed += n
+    path = DATA_DIR / "供应商档案.json"
+    data = _read_json(path, None)
+    if isinstance(data, dict):
+        n = _map_record_field(data.get("供应商"), "名称", mapping)
+        if n:
+            _write_json_file(path, data)
+            changed += n
+    return changed
+
+
+def _rewrite_product_refs(fixes):
+    """改产品名/规格后同步历史提取记录，避免回导时价格挂不回产品。"""
+    if not fixes:
+        return 0
+    path = DATA_DIR / "合同提取记录.json"
+    data = _read_json(path, None)
+    if not isinstance(data, list):
+        return 0
+    changed = 0
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        key = (str(item.get("产品名称") or ""), str(item.get("规格") or ""))
+        if key not in fixes:
+            continue
+        new_name, new_spec = fixes[key]
+        if item.get("产品名称") != new_name or item.get("规格") != new_spec:
+            item["产品名称"] = new_name
+            item["规格"] = new_spec
+            changed += 1
+    if changed:
+        _write_json_file(path, data)
+    return changed
+
+
+def _dedupe_product_supplier_names(conn):
+    rows = conn.execute(
+        "SELECT product_id, supplier_name FROM product_supplier_names ORDER BY product_id, position"
+    ).fetchall()
+    seen = {}
+    for row in rows:
+        bucket = seen.setdefault(row["product_id"], [])
+        if row["supplier_name"] not in bucket:
+            bucket.append(row["supplier_name"])
+    conn.execute("DELETE FROM product_supplier_names")
+    for product_id, names in seen.items():
+        for pos, name in enumerate(names):
+            conn.execute(
+                "INSERT INTO product_supplier_names(product_id, position, supplier_name) VALUES(?, ?, ?)",
+                (product_id, pos, name),
+            )
+
+
+def _rename_supplier_refs(conn, old, new):
+    conn.execute("UPDATE suppliers SET name=? WHERE name=?", (new, old))
+    for table in ("contracts", "historical_order_items", "supplier_main_contracts",
+                  "product_supplier_names", "supplier_contract_terms"):
+        conn.execute("UPDATE %s SET supplier_name=? WHERE supplier_name=?" % table, (new, old))
+    conn.execute("UPDATE supplier_profiles SET name=? WHERE name=?", (new, old))
+    _dedupe_product_supplier_names(conn)
+
+
+def _merge_supplier_into(conn, old, new):
+    """把 old 合并进已存在的 new（与 scripts/合并重复供应商.py 同一口径）。"""
+    src = conn.execute("SELECT * FROM suppliers WHERE name=?", (old,)).fetchone()
+    dst = conn.execute("SELECT * FROM suppliers WHERE name=?", (new,)).fetchone()
+    if dst is None:
+        raise LookupError("供应商不存在：%s" % new)
+    if src is not None:
+        conn.execute(
+            "INSERT OR IGNORE INTO supplier_products(supplier_id, product_id) "
+            "SELECT ?, product_id FROM supplier_products WHERE supplier_id=?",
+            (dst["id"], src["id"]))
+        conn.execute("DELETE FROM supplier_products WHERE supplier_id=?", (src["id"],))
+        conn.execute(
+            "UPDATE suppliers SET contract_count=contract_count+?, "
+            "main_contract_date=CASE WHEN ? > main_contract_date THEN ? ELSE main_contract_date END "
+            "WHERE id=?",
+            (src["contract_count"], src["main_contract_date"], src["main_contract_date"], dst["id"]))
+        conn.execute("DELETE FROM suppliers WHERE id=?", (src["id"],))
+
+    for table in ("contracts", "historical_order_items", "supplier_main_contracts",
+                  "product_supplier_names"):
+        conn.execute("UPDATE %s SET supplier_name=? WHERE supplier_name=?" % table, (new, old))
+
+    dst_profile = conn.execute(
+        "SELECT * FROM supplier_profiles WHERE name=? ORDER BY id LIMIT 1", (new,)
+    ).fetchone()
+    for s in conn.execute("SELECT * FROM supplier_profiles WHERE name=? ORDER BY id", (old,)).fetchall():
+        if dst_profile is None:
+            conn.execute("UPDATE supplier_profiles SET name=? WHERE id=?", (new, s["id"]))
+            dst_profile = conn.execute("SELECT * FROM supplier_profiles WHERE id=?", (s["id"],)).fetchone()
+            continue
+        fill = {}
+        for col in _PROFILE_MERGE_COLUMNS:
+            if not dst_profile[col] and s[col]:
+                fill[col] = s[col]
+        if fill:
+            conn.execute(
+                "UPDATE supplier_profiles SET %s WHERE id=?" % ",".join(col + "=?" for col in fill),
+                list(fill.values()) + [dst_profile["id"]])
+            merged = dict(dst_profile)
+            merged.update(fill)
+            dst_profile = merged
+        conn.execute("DELETE FROM supplier_profiles WHERE id=?", (s["id"],))
+
+    src_term = conn.execute(
+        "SELECT * FROM supplier_contract_terms WHERE supplier_name=?", (old,)
+    ).fetchone()
+    if src_term is not None:
+        dst_term = conn.execute(
+            "SELECT * FROM supplier_contract_terms WHERE supplier_name=?", (new,)
+        ).fetchone()
+        if dst_term is None:
+            conn.execute("UPDATE supplier_contract_terms SET supplier_name=? WHERE supplier_name=?", (new, old))
+        else:
+            if (src_term["end_date"] or "") > (dst_term["end_date"] or ""):
+                conn.execute(
+                    "UPDATE supplier_contract_terms SET start_date=?, end_date=?, note=?, updated_at=? "
+                    "WHERE supplier_name=?",
+                    (src_term["start_date"], src_term["end_date"], src_term["note"],
+                     src_term["updated_at"], new))
+            conn.execute("DELETE FROM supplier_contract_terms WHERE supplier_name=?", (old,))
+    _dedupe_product_supplier_names(conn)
+
+
+def _apply_supplier_profile(conn, name, profile):
+    values = {}
+    for key, value in (profile or {}).items():
+        if key in _PROFILE_EDIT_FIELDS:
+            values[key] = str(value if value is not None else "").strip()
+    if not values:
+        return False
+    row = conn.execute(
+        "SELECT * FROM supplier_profiles WHERE name=? ORDER BY id LIMIT 1", (name,)
+    ).fetchone()
+    if row is None:
+        if any(values.values()):
+            columns = ["name"] + list(values.keys()) + ["source"]
+            params = [name] + list(values.values()) + ["页面编辑"]
+            conn.execute(
+                "INSERT INTO supplier_profiles(%s) VALUES(%s)" %
+                (",".join(columns), ",".join("?" for _ in columns)), params)
+    else:
+        conn.execute(
+            "UPDATE supplier_profiles SET %s WHERE id=?" % ",".join(col + "=?" for col in values),
+            list(values.values()) + [row["id"]])
+    if "tel" in values:
+        conn.execute("UPDATE suppliers SET phone=? WHERE name=?", (values["tel"], name))
+    return True
+
+
+def save_supplier_edit(old_name, new_name=None, profile=None, backup=True):
+    """页面编辑供应商：改名/同名合并 + 档案字段，全链路一次提交。"""
+    old = str(old_name or "").strip()
+    new = old if new_name is None else str(new_name or "").strip()
+    if not old or not new:
+        raise ValueError("供应商名称不能为空")
+    if not DB_PATH.exists():
+        raise LookupError("数据库不存在")
+    with session() as conn:
+        exists = conn.execute("SELECT 1 FROM suppliers WHERE name=?", (old,)).fetchone()
+    if exists is None:
+        raise LookupError("供应商不存在：%s" % old)
+    profile_values = {k: v for k, v in (profile or {}).items() if k in _PROFILE_EDIT_FIELDS}
+    if new == old and not profile_values:
+        return {"name": new, "merged": False, "changed": False}
+    if backup:
+        backup_database("edit_supplier")
+    with WRITE_LOCK, interprocess_lock(DB_PATH.with_name(DB_PATH.name + ".init.lock")):
+        with session(write=True) as conn:
+            if conn.execute("SELECT 1 FROM suppliers WHERE name=?", (old,)).fetchone() is None:
+                raise LookupError("供应商不存在：%s" % old)
+            merged = False
+            if new != old:
+                if conn.execute("SELECT 1 FROM suppliers WHERE name=?", (new,)).fetchone() is not None:
+                    _merge_supplier_into(conn, old, new)
+                    merged = True
+                else:
+                    _rename_supplier_refs(conn, old, new)
+            _apply_supplier_profile(conn, new, profile_values)
+            _bump_catalog_meta(conn)
+        if new != old:
+            _rewrite_supplier_refs({old: new})
+    export_data_js()
+    return {"name": new, "merged": merged, "changed": True}
+
+
+def _clean_list(values):
+    result = []
+    for value in values or []:
+        text = str(value if value is not None else "").strip()
+        if text and text not in result:
+            result.append(text)
+    return result
+
+
+def _product_image_set(conn, row):
+    images = []
+    if row["image"]:
+        images.append(row["image"])
+    for item in conn.execute(
+        "SELECT filename FROM product_alternative_images WHERE product_id=? ORDER BY position",
+        (row["id"],),
+    ):
+        if item["filename"] and item["filename"] not in images:
+            images.append(item["filename"])
+    return images
+
+
+def _validate_product_images(image, alt_images, allowed, existing_primary):
+    image = str(image or "").strip()
+    alts = _clean_list(alt_images)
+    allowed = set(str(x) for x in allowed if x)
+    if existing_primary and not image:
+        raise ValueError("主图不能为空；可在该产品已有图片中切换主图")
+    if image and image not in allowed:
+        raise ValueError("主图必须是该产品已有图片之一：%s" % image)
+    for name in alts:
+        if name not in allowed:
+            raise ValueError("备选图必须是该产品已有图片之一：%s" % name)
+        if name == image:
+            raise ValueError("主图不能同时作为备选图：%s" % name)
+    return image, alts
+
+
+def _product_prices(conn, product_id):
+    return [float(r["price"]) for r in conn.execute(
+        "SELECT price FROM product_prices WHERE product_id=? ORDER BY position", (product_id,))]
+
+
+def _replace_product_prices(conn, product_id, prices):
+    conn.execute("DELETE FROM product_prices WHERE product_id=?", (product_id,))
+    for pos, price in enumerate(prices):
+        conn.execute("INSERT INTO product_prices(product_id, position, price) VALUES(?, ?, ?)",
+                     (product_id, pos, float(price)))
+
+
+def _product_list_field(conn, product_id, table, field):
+    return [r["val"] for r in conn.execute(
+        "SELECT %s AS val FROM %s WHERE product_id=? ORDER BY position" % (field, table),
+        (product_id,))]
+
+
+def _product_relation_suppliers(conn, product_id):
+    return [r["name"] for r in conn.execute(
+        "SELECT s.name FROM supplier_products sp JOIN suppliers s ON s.id=sp.supplier_id "
+        "WHERE sp.product_id=? ORDER BY s.name", (product_id,))]
+
+
+def _replace_product_children(conn, product_id, aliases, categories, alt_images, suppliers):
+    for table, field, values in (
+        ("product_aliases", "alias", aliases),
+        ("product_categories", "category", categories),
+        ("product_alternative_images", "filename", alt_images),
+    ):
+        conn.execute("DELETE FROM %s WHERE product_id=?" % table, (product_id,))
+        for pos, value in enumerate(values):
+            conn.execute(
+                "INSERT INTO %s(product_id, position, %s) VALUES(?, ?, ?)" % (table, field),
+                (product_id, pos, value))
+    conn.execute("DELETE FROM product_supplier_names WHERE product_id=?", (product_id,))
+    for pos, name in enumerate(suppliers):
+        conn.execute(
+            "INSERT INTO product_supplier_names(product_id, position, supplier_name) VALUES(?, ?, ?)",
+            (product_id, pos, name))
+
+
+def _sync_product_supplier_products(conn, product_id, suppliers):
+    conn.execute("DELETE FROM supplier_products WHERE product_id=?", (product_id,))
+    for name in suppliers:
+        row = conn.execute("SELECT id FROM suppliers WHERE name=?", (name,)).fetchone()
+        if row is None:
+            continue
+        conn.execute("INSERT OR IGNORE INTO supplier_products(supplier_id, product_id) VALUES(?, ?)",
+                     (row["id"], product_id))
+
+
+def _update_product_price_refs(conn, old_name, old_spec, new_name, new_spec):
+    if (old_name, old_spec) == (new_name, new_spec):
+        return False
+    conn.execute(
+        "UPDATE contract_item_prices SET product_name=?, spec=? WHERE product_name=? AND spec=?",
+        (new_name, new_spec, old_name, old_spec))
+    conn.execute(
+        "UPDATE historical_order_items SET product_name=?, spec=? WHERE product_name=? AND spec=?",
+        (new_name, new_spec, old_name, old_spec))
+    return True
+
+
+def save_product_edit(code, name, spec, aliases=None, categories=None, suppliers=None,
+                      image="", alt_images=None, backup=True):
+    """页面编辑产品：字段/关联/图片 + 改名联动 + 撞名合并，一次提交。"""
+    code = str(code or "").strip()
+    name = str(name or "").strip()
+    spec = str(spec or "").strip()
+    if not code or not name:
+        raise ValueError("产品编号与名称不能为空")
+    if not DB_PATH.exists():
+        raise LookupError("数据库不存在")
+    aliases = _clean_list(aliases)
+    categories = _clean_list(categories)
+    suppliers = _clean_list(suppliers)
+    with session() as conn:
+        row = conn.execute("SELECT * FROM products WHERE code=?", (code,)).fetchone()
+    if row is None:
+        raise LookupError("产品不存在：%s" % code)
+    if backup:
+        backup_database("edit_product")
+    json_fixes = {}
+    with WRITE_LOCK, interprocess_lock(DB_PATH.with_name(DB_PATH.name + ".init.lock")):
+        with session(write=True) as conn:
+            src = conn.execute("SELECT * FROM products WHERE code=?", (code,)).fetchone()
+            if src is None:
+                raise LookupError("产品不存在：%s" % code)
+            for supplier_name in suppliers:
+                if conn.execute("SELECT 1 FROM suppliers WHERE name=?", (supplier_name,)).fetchone() is None:
+                    raise ValueError("供应商不存在：%s" % supplier_name)
+            new_image, new_alts = _validate_product_images(
+                image, alt_images, _product_image_set(conn, src), src["image"])
+            target = conn.execute(
+                "SELECT * FROM products WHERE name=? AND spec=? AND id<>?", (name, spec, src["id"])
+            ).fetchone()
+            old_name, old_spec = src["name"], src["spec"]
+            if target is None:
+                final_aliases = list(aliases)
+                if name != old_name and old_name and old_name not in final_aliases:
+                    final_aliases.append(old_name)
+                conn.execute("UPDATE products SET name=?, spec=?, image=? WHERE id=?",
+                             (name, spec, new_image, src["id"]))
+                _replace_product_children(conn, src["id"], final_aliases, categories,
+                                          new_alts, suppliers)
+                _sync_product_supplier_products(conn, src["id"], suppliers)
+                if _update_product_price_refs(conn, old_name, old_spec, name, spec):
+                    json_fixes[(old_name, old_spec)] = (name, spec)
+                result_code = src["code"]
+                merged_from = None
+                merged = False
+            else:
+                tgt_aliases = _product_list_field(conn, target["id"], "product_aliases", "alias")
+                tgt_categories = _product_list_field(conn, target["id"], "product_categories", "category")
+                tgt_suppliers = _product_list_field(
+                    conn, target["id"], "product_supplier_names", "supplier_name")
+                tgt_suppliers += _product_relation_suppliers(conn, target["id"])
+                final_aliases = _clean_list(tgt_aliases + aliases)
+                if src["name"] != target["name"] and src["name"] and src["name"] not in final_aliases:
+                    final_aliases.append(src["name"])
+                final_categories = _clean_list(tgt_categories + categories)
+                final_suppliers = _clean_list(tgt_suppliers + suppliers)
+                primary = target["image"] or new_image
+                images = []
+                for item in ([target["image"]]
+                             + _product_list_field(conn, target["id"],
+                                                   "product_alternative_images", "filename")
+                             + [new_image] + new_alts):
+                    if item and item not in images:
+                        images.append(item)
+                if not primary and images:
+                    primary = images[0]
+                final_alts = [item for item in images if item != primary]
+                prices = []
+                for price in _product_prices(conn, target["id"]) + _product_prices(conn, src["id"]):
+                    if price not in prices:
+                        prices.append(price)
+                order_count = int(target["order_count"] or 0) + int(src["order_count"] or 0)
+                conn.execute("UPDATE products SET order_count=?, image=? WHERE id=?",
+                             (order_count, primary, target["id"]))
+                _replace_product_prices(conn, target["id"], prices[:5])
+                _replace_product_children(conn, target["id"], final_aliases, final_categories,
+                                          final_alts, final_suppliers)
+                _sync_product_supplier_products(conn, target["id"], final_suppliers)
+                if _update_product_price_refs(conn, src["name"], src["spec"],
+                                              target["name"], target["spec"]):
+                    json_fixes[(src["name"], src["spec"])] = (target["name"], target["spec"])
+                conn.execute("DELETE FROM products WHERE id=?", (src["id"],))
+                result_code = target["code"]
+                merged_from = src["code"]
+                merged = True
+            _bump_catalog_meta(conn)
+        if json_fixes:
+            _rewrite_product_refs(json_fixes)
+    export_data_js()
+    return {"code": result_code, "merged": merged, "merged_from": merged_from}
+
+
 def get_contract_records():
     if not DB_PATH.exists():
         return []
@@ -1468,6 +1922,9 @@ def get_contract_records():
             "签署日期": [d["sign_date"] for d in dates.get(r["id"], [])],
             "有订购清单页": bool(r["has_order_sheet"]),
             "订购清单起始段": r["order_sheet_start_paragraph"],
+            "甲方": r["party_a_name"] or "",
+            "合同起始": r["contract_start_date"] or "",
+            "合同截止": r["contract_end_date"] or "",
         } for r in rows]
 
 
@@ -1620,6 +2077,21 @@ def _migrate_legacy(conn):
                 "VALUES(?, ?, ?)",
                 (str(record.get("供应商名称") or ""), pos, str(legacy_id)),
             )
+
+
+def ensure_empty_database():
+    """缺库自动建空库：只建表结构，不迁移旧 JSON/旧缓存（新电脑首次启动从头重建）。"""
+    with WRITE_LOCK, interprocess_lock(DB_PATH.with_name(DB_PATH.name + ".init.lock")):
+        if DB_PATH.exists():
+            return str(DB_PATH)
+        with session() as conn:
+            conn.execute("PRAGMA journal_mode = WAL")
+            init_schema(conn)
+        with session(write=True) as conn:
+            if not _meta(conn, "legacy_import_completed"):
+                _set_meta(conn, "legacy_import_completed", time.strftime("%Y-%m-%d %H:%M:%S"))
+    export_data_js()
+    return str(DB_PATH)
 
 
 def ensure_database():

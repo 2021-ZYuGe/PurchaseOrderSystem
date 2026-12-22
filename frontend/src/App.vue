@@ -6,6 +6,7 @@
         <router-view />
       </div>
     </main>
+    <OnboardingWizard />
   </div>
 </template>
 
@@ -13,7 +14,11 @@
 import { onMounted, onUnmounted } from 'vue'
 
 import AppSidebar from './components/AppSidebar.vue'
+import OnboardingWizard from './components/OnboardingWizard.vue'
+import { installOnboardingAutoPrompt } from './composables/onboarding'
 import { loadExpiry, refreshAllStatus, refreshStatus } from './composables/useSystem'
+
+installOnboardingAutoPrompt()
 
 let aliveSource: EventSource | null = null
 

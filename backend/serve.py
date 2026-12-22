@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""单进程启动入口（给 bat 用）。
+"""单进程启动入口（给 bat / start.command 用）。
 
 与 `python -m uvicorn backend.main:app` 的区别：
   - 端口从 config/本机.json 读，先检查占用（单实例检测，不抢旧系统）；
@@ -31,6 +31,18 @@ def app_window_command(exe, url):
 
 
 def _app_browser():
+    if sys.platform == 'darwin':
+        home = Path.home()
+        candidates = [
+            Path('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'),
+            home / 'Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+            Path('/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'),
+            home / 'Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+        ]
+        for p in candidates:
+            if p.is_file():
+                return p
+        return None
     local = os.environ.get('LOCALAPPDATA', '')
     candidates = [
         Path(local) / 'Google/Chrome/Application/chrome.exe',
@@ -79,6 +91,13 @@ def main() -> int:
         print('[启动失败] 端口 %d 已被占用：可能是旧系统或另一份新版正在运行。\n'
               '先关掉它再启动；旧系统和新版不要同时开。' % config.port, file=sys.stderr)
         return 3
+    try:
+        from backend.core import store
+        if not store.DB_PATH.exists():
+            store.ensure_empty_database()  # 新电脑缺库：建空库，由首次配置向导导入合同重建
+    except Exception as e:
+        print('[启动失败] 无法创建空数据库：%s' % e, file=sys.stderr)
+        return 2
 
     configure_logging()
     app = create_app(config)
